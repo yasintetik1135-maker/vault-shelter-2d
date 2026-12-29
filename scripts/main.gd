@@ -16,6 +16,7 @@ func _ready() -> void:
 	_vault_manager.room_selected.connect(_hud.show_room_inspector)
 	_vault_manager.build_mode_changed.connect(_hud.set_active_build_mode)
 	_vault_manager.feedback_message.connect(_hud.show_toast)
+	_vault_manager.empty_space_tapped.connect(_hud.close_overlays)
 
 	_hud.build_room_chosen.connect(_vault_manager.set_build_mode)
 	_hud.build_cancelled.connect(_vault_manager.cancel_build_mode)

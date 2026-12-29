@@ -141,12 +141,23 @@ func show_room_inspector(room: VaultRoom) -> void:
 		_insp_upgrade_btn.disabled = _current_caps < upg_cost
 
 	var can_demolish: bool = bool(room.room_def.get("destructible", true))
+	if _vault_manager != null:
+		var check: Dictionary = _vault_manager.can_demolish_room(room)
+		can_demolish = bool(check.get("ok", false))
 	if not can_demolish:
 		_insp_demolish_btn.text = "YIKILAMAZ"
 		_insp_demolish_btn.disabled = true
 	else:
 		_insp_demolish_btn.text = "YIK (+%d)" % room.get_refund_caps()
 		_insp_demolish_btn.disabled = false
+
+
+func close_overlays() -> void:
+	_inspector_panel.visible = false
+	if _build_drawer.visible:
+		_build_drawer.visible = false
+		if _active_build_room.is_empty():
+			_build_toggle_btn.text = "İNŞA ET"
 
 
 func set_active_build_mode(room_id: String) -> void:
@@ -192,21 +203,22 @@ func _rebuild_drawer_cards() -> void:
 	for child in _build_cards_box.get_children():
 		child.queue_free()
 
+	var caps_tex: Texture2D = load("res://assets/sprites/icon_caps.png")
+
 	for def in _vault_manager.get_buildable_room_defs():
 		var rid: String = str(def.get("id", ""))
 		var rname: String = str(def.get("name", rid))
-		var icon_path: String = str(def.get("art", {}).get("icon", ""))
+		var art: Dictionary = def.get("art", {})
+		var sprite_path: String = str(art.get("sprite", ""))
+		var frames: int = max(1, int(art.get("frames", 1)))
 		var cost_info: Dictionary = _vault_manager.get_room_build_cost(rid, 0)
 		var base_cost: int = int(cost_info["room_cost"])
 
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(158, 66)
-		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.text = "%s\n%d+ Hurda" % [rname, base_cost]
-		if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
-			btn.icon = load(icon_path)
-			btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-			btn.expand_icon = false
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(0, 88)
+		btn.text = ""
 
 		var style_normal := StyleBoxFlat.new()
 		style_normal.bg_color = Color(0.11, 0.133, 0.172, 0.96)
@@ -215,8 +227,8 @@ func _rebuild_drawer_cards() -> void:
 		style_normal.border_width_right = 2
 		style_normal.border_width_bottom = 2
 		style_normal.border_color = Color(0.32, 0.38, 0.46, 0.95)
-		style_normal.content_margin_left = 8
-		style_normal.content_margin_right = 8
+		style_normal.content_margin_left = 6
+		style_normal.content_margin_right = 6
 		style_normal.content_margin_top = 6
 		style_normal.content_margin_bottom = 6
 
@@ -227,8 +239,64 @@ func _rebuild_drawer_cards() -> void:
 		btn.add_theme_stylebox_override("normal", style_normal)
 		btn.add_theme_stylebox_override("hover", style_hover)
 		btn.add_theme_stylebox_override("pressed", style_hover)
-		btn.add_theme_font_size_override("font_size", 12)
-		btn.add_theme_color_override("font_color", Color(0.88, 0.86, 0.82, 1.0))
+
+		var vbox := VBoxContainer.new()
+		vbox.set_anchors_preset(Control.PRESET_FULL_RECT)
+		vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+		vbox.add_theme_constant_override("separation", 3)
+		btn.add_child(vbox)
+
+		# Pixel room preview thumbnail (Frame 0 cropped from room sprite sheet)
+		if not sprite_path.is_empty() and ResourceLoader.exists(sprite_path):
+			var base_tex: Texture2D = load(sprite_path)
+			var preview_tex: Texture2D = base_tex
+			if frames > 1 and base_tex != null:
+				var atlas := AtlasTexture.new()
+				atlas.atlas = base_tex
+				var fw: float = float(base_tex.get_width()) / float(frames)
+				atlas.region = Rect2(0.0, 0.0, fw, float(base_tex.get_height()))
+				preview_tex = atlas
+
+			var thumb := TextureRect.new()
+			thumb.texture = preview_tex
+			thumb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			thumb.custom_minimum_size = Vector2(54, 36)
+			thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			vbox.add_child(thumb)
+
+		var name_lbl := Label.new()
+		name_lbl.text = rname
+		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_lbl.add_theme_font_size_override("font_size", 11)
+		name_lbl.add_theme_color_override("font_color", Color(0.88, 0.86, 0.82, 1.0))
+		name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vbox.add_child(name_lbl)
+
+		var cost_row := HBoxContainer.new()
+		cost_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		cost_row.add_theme_constant_override("separation", 4)
+		cost_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vbox.add_child(cost_row)
+
+		if caps_tex != null:
+			var cap_ic := TextureRect.new()
+			cap_ic.texture = caps_tex
+			cap_ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			cap_ic.custom_minimum_size = Vector2(14, 14)
+			cap_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			cap_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			cap_ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			cost_row.add_child(cap_ic)
+
+		var cost_lbl := Label.new()
+		cost_lbl.text = "%d+" % base_cost
+		cost_lbl.add_theme_font_size_override("font_size", 11)
+		cost_lbl.add_theme_color_override("font_color", Color(0.949, 0.714, 0.427, 1.0))
+		cost_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cost_row.add_child(cost_lbl)
 
 		btn.pressed.connect(func():
 			build_room_chosen.emit(rid)

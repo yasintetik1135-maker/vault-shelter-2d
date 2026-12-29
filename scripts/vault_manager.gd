@@ -8,6 +8,7 @@ signal vault_state_changed(state: Dictionary)
 signal room_selected(room: VaultRoom)
 signal build_mode_changed(room_id: String)
 signal feedback_message(text: String)
+signal empty_space_tapped()
 
 const NUM_FLOORS: int = 8
 const NUM_COLS: int = 7
@@ -32,6 +33,7 @@ var _rooms_container: Node2D
 var _dwellers_container: Node2D
 var _elevator_car: Sprite2D
 var _elevator_light: PointLight2D
+var _icon_caps: Texture2D
 
 var _build_room_id: String = ""
 var _valid_cells: Array[Vector2i] = []
@@ -41,6 +43,7 @@ var _elevator_anim_time: float = 0.0
 
 
 func _ready() -> void:
+	_icon_caps = load("res://assets/sprites/icon_caps.png")
 	_load_rooms_data()
 	_init_grid()
 
@@ -138,6 +141,36 @@ func handle_world_tap(world_pos: Vector2) -> void:
 			_select_room(room)
 			return
 	_select_room(null)
+	empty_space_tapped.emit()
+
+
+func can_demolish_room(room: VaultRoom) -> Dictionary:
+	if room == null:
+		return {"ok": false, "reason": ""}
+	if not bool(room.room_def.get("destructible", true)):
+		return {"ok": false, "reason": "Sığınak Kapısı yıkılamaz."}
+
+	if room.room_id == "elevator":
+		if room.floor_idx == 0:
+			return {"ok": false, "reason": "1. kat ana asansörü yıkılamaz."}
+		if room.floor_idx + 1 < NUM_FLOORS and _grid[room.floor_idx + 1][ELEVATOR_COL] != null:
+			return {"ok": false, "reason": "Önce alt kattaki asansörü yıkmalısın."}
+		for c in range(NUM_COLS):
+			if c != ELEVATOR_COL and _grid[room.floor_idx][c] != null:
+				return {"ok": false, "reason": "Bu katta bağlı odalar varken asansör yıkılamaz."}
+		return {"ok": true, "reason": ""}
+
+	# Prevent orphaning outer rooms connected through this room
+	if room.start_col < ELEVATOR_COL:
+		var outer_left: int = room.start_col - 1
+		if outer_left >= 0 and _grid[room.floor_idx][outer_left] != null:
+			return {"ok": false, "reason": "Dış tarafta bağlı oda varken yıkılamaz."}
+	elif room.start_col > ELEVATOR_COL:
+		var outer_right: int = room.start_col + room.width_cells
+		if outer_right < NUM_COLS and _grid[room.floor_idx][outer_right] != null:
+			return {"ok": false, "reason": "Dış tarafta bağlı oda varken yıkılamaz."}
+
+	return {"ok": true, "reason": ""}
 
 
 func upgrade_selected_room() -> void:
@@ -167,22 +200,10 @@ func demolish_selected_room() -> void:
 	if _selected_room == null:
 		return
 	var room: VaultRoom = _selected_room
-	if not bool(room.room_def.get("destructible", true)):
-		feedback_message.emit("Sığınak Kapısı yıkılamaz.")
+	var check: Dictionary = can_demolish_room(room)
+	if not bool(check.get("ok", false)):
+		feedback_message.emit(str(check.get("reason", "Bu oda yıkılamaz.")))
 		return
-
-	# Prevent demolishing an elevator shaft if deeper elevators or rooms on this floor depend on it
-	if room.room_id == "elevator":
-		if room.floor_idx == 0:
-			feedback_message.emit("Üst kat ana asansörü yıkılamaz.")
-			return
-		if room.floor_idx + 1 < NUM_FLOORS and _grid[room.floor_idx + 1][ELEVATOR_COL] != null:
-			feedback_message.emit("Önce alt kattaki asansörü yıkmalısın.")
-			return
-		for c in range(NUM_COLS):
-			if c != ELEVATOR_COL and _grid[room.floor_idx][c] != null:
-				feedback_message.emit("Bu katta bağlı odalar varken asansör yıkılamaz.")
-				return
 
 	var refund: int = room.get_refund_caps()
 	caps += refund
@@ -496,6 +517,25 @@ func _draw() -> void:
 
 		var cost_info: Dictionary = get_room_build_cost(_build_room_id, cell.y)
 		var total: int = int(cost_info["total"])
-		var label_text: String = "%d HURDA" % total
-		var text_col: Color = Color(0.78, 0.95, 0.78, 1.0) if caps >= total else Color(0.92, 0.42, 0.38, 1.0)
-		draw_string(font, rect.get_center() + Vector2(-38.0, 6.0), label_text, HORIZONTAL_ALIGNMENT_CENTER, 76.0, 14, text_col)
+		var is_narrow: bool = rect.size.x < 150.0
+		var label_text: String = "%d" % total if is_narrow else "%d Hurda" % total
+		var font_size: int = 14
+		var text_size: Vector2 = font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+		var icon_sz: float = 18.0
+		var gap: float = 6.0
+		var pad_x: float = 10.0
+		var content_w: float = icon_sz + gap + text_size.x
+		var pill_w: float = minf(rect.size.x - 14.0, content_w + pad_x * 2.0)
+		var pill_h: float = 30.0
+		var center: Vector2 = rect.get_center()
+		var pill_rect := Rect2(center.x - pill_w * 0.5, center.y - pill_h * 0.5, pill_w, pill_h)
+
+		var can_afford: bool = caps >= total
+		var text_col: Color = Color(0.84, 0.96, 0.84, 1.0) if can_afford else Color(0.95, 0.44, 0.40, 1.0)
+		draw_rect(pill_rect, Color(0.06, 0.08, 0.10, 0.88), true)
+		draw_rect(pill_rect, border_col if can_afford else Color(0.75, 0.28, 0.25, 0.9), false, 2.0)
+
+		var start_x: float = center.x - content_w * 0.5
+		if _icon_caps != null:
+			draw_texture_rect(_icon_caps, Rect2(start_x, center.y - icon_sz * 0.5, icon_sz, icon_sz), false)
+		draw_string(font, Vector2(start_x + icon_sz + gap, center.y + 5.0), label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, text_col)

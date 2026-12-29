@@ -454,14 +454,11 @@ theme_override_colors/font_color = Color(0.949, 0.714, 0.427, 1)
 theme_override_font_sizes/font_size = 12
 text = "ODA SEÇ (Kaya kazma bedeli derinliğe göre eklenir)"
 
-[node name="DrawerScroll" type="ScrollContainer" parent="SafeAreaMargin/RootVBox/BottomDock/BuildDrawer/BuildDrawerVBox"]
-custom_minimum_size = Vector2(0, 74)
-layout_mode = 2
-vertical_scroll_mode = 0
-
-[node name="BuildCardsBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomDock/BuildDrawer/BuildDrawerVBox/DrawerScroll"]
+[node name="BuildCardsBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomDock/BuildDrawer/BuildDrawerVBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
+size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
 [node name="BuildToggleButton" type="Button" parent="SafeAreaMargin/RootVBox/BottomDock"]

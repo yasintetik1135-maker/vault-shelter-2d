@@ -1,0 +1,24 @@
+{
+  "manifest_version": "1.0.0",
+  "art_style": "2D Comic Book / Stylized Cutaway Vault (SVG Vector)",
+  "budget": "0 TL",
+  "assets": [
+    { "path": "assets/svg/icon_app.svg", "category": "app_icon", "license": "CC0-1.0", "source": "project-original" },
+    { "path": "assets/svg/sky_wasteland.svg", "category": "environment", "license": "CC0-1.0", "source": "project-original" },
+    { "path": "assets/svg/surface_ground.svg", "category": "environment", "license": "CC0-1.0", "source": "project-original" },
+    { "path": "assets/svg/rock_strata.svg", "category": "environment", "license": "CC0-1.0", "source": "project-original" },
+    { "path": "assets/svg/vault_door.svg", "category": "vault_structure", "license": "CC0-1.0", "source": "project-original" },
+    { "path": "assets/svg/vault_entrance_room.svg", "category": "vault_room", "license": "CC0-1.0", "source": "project-original" },
+    { "path": "assets/svg/elevator_shaft.svg", "category": "vault_structure", "license": "CC0-1.0", "source": "project-original" },
+    { "path": "assets/svg/elevator_car.svg", "category": "vault_structure", "license": "CC0-1.0", "source": "project-original" },
+    { "path": "assets/svg/steel_beam.svg", "category": "vault_structure", "license": "CC0-1.0", "source": "project-original" },
+    { "path": "assets/svg/pipe_network.svg", "category": "vault_prop", "license": "CC0-1.0", "source": "project-original" },
+    { "path": "assets/svg/dweller_idle.svg", "category": "character", "license": "CC0-1.0", "source": "project-original" },
+    { "path": "assets/svg/light_radial.svg", "category": "lighting", "license": "CC0-1.0", "source": "project-original" },
+    { "path": "assets/svg/icon_energy.svg", "category": "hud_icon", "license": "CC0-1.0", "source": "project-original" },
+    { "path": "assets/svg/icon_water.svg", "category": "hud_icon", "license": "CC0-1.0", "source": "project-original" },
+    { "path": "assets/svg/icon_food.svg", "category": "hud_icon", "license": "CC0-1.0", "source": "project-original" },
+    { "path": "assets/svg/icon_caps.svg", "category": "hud_icon", "license": "CC0-1.0", "source": "project-original" },
+    { "path": "assets/svg/icon_dwellers.svg", "category": "hud_icon", "license": "CC0-1.0", "source": "project-original" }
+  ]
+}

@@ -1,0 +1,204 @@
+{
+  "schema_version": "1.0.0",
+  "grid": {
+    "cell_width_px": 220,
+    "floor_height_px": 240,
+    "elevator_width_px": 140,
+    "max_merge_width": 3
+  },
+  "rooms": [
+    {
+      "id": "vault_entrance",
+      "name": "Sığınak Kapısı",
+      "category": "core",
+      "buildable": false,
+      "destructible": false,
+      "width_cells": 2,
+      "max_merge_cells": 2,
+      "max_dwellers_per_cell": 1,
+      "stat_affinity": "E",
+      "base_cost_caps": 0,
+      "power_consumption_per_min": 0.0,
+      "production": null,
+      "storage_bonus": {},
+      "upgrades": [
+        { "level": 1, "cost_caps": 0, "door_hp": 500 },
+        { "level": 2, "cost_caps": 500, "door_hp": 1200 },
+        { "level": 3, "cost_caps": 2000, "door_hp": 2500 }
+      ],
+      "art": {
+        "room_svg": "res://assets/svg/vault_entrance_room.svg",
+        "door_svg": "res://assets/svg/vault_door.svg"
+      }
+    },
+    {
+      "id": "elevator",
+      "name": "Asansör Şaftı",
+      "category": "infrastructure",
+      "buildable": true,
+      "destructible": true,
+      "width_cells": 1,
+      "max_merge_cells": 1,
+      "max_dwellers_per_cell": 0,
+      "stat_affinity": null,
+      "base_cost_caps": 150,
+      "cost_increment_caps": 25,
+      "power_consumption_per_min": 0.5,
+      "production": null,
+      "storage_bonus": {},
+      "upgrades": [
+        { "level": 1, "cost_caps": 0, "travel_speed_px": 240 }
+      ],
+      "art": {
+        "shaft_svg": "res://assets/svg/elevator_shaft.svg",
+        "car_svg": "res://assets/svg/elevator_car.svg"
+      }
+    },
+    {
+      "id": "power_generator",
+      "name": "Güç Jeneratörü",
+      "category": "production",
+      "buildable": true,
+      "destructible": true,
+      "width_cells": 1,
+      "max_merge_cells": 3,
+      "max_dwellers_per_cell": 2,
+      "stat_affinity": "S",
+      "base_cost_caps": 100,
+      "cost_increment_caps": 25,
+      "power_consumption_per_min": 0.0,
+      "production": {
+        "resource": "energy",
+        "base_amount": 18,
+        "base_cycle_seconds": 60
+      },
+      "storage_bonus": {
+        "energy": 100
+      },
+      "upgrades": [
+        { "level": 1, "cost_caps": 0, "output_multiplier": 1.0 },
+        { "level": 2, "cost_caps": 250, "output_multiplier": 1.35 },
+        { "level": 3, "cost_caps": 750, "output_multiplier": 1.8 }
+      ],
+      "art": {
+        "room_svg": "res://assets/svg/vault_entrance_room.svg"
+      }
+    },
+    {
+      "id": "water_treatment",
+      "name": "Su Arıtma Tesisi",
+      "category": "production",
+      "buildable": true,
+      "destructible": true,
+      "width_cells": 1,
+      "max_merge_cells": 3,
+      "max_dwellers_per_cell": 2,
+      "stat_affinity": "P",
+      "base_cost_caps": 120,
+      "cost_increment_caps": 30,
+      "power_consumption_per_min": 1.5,
+      "production": {
+        "resource": "water",
+        "base_amount": 16,
+        "base_cycle_seconds": 60
+      },
+      "storage_bonus": {
+        "water": 100
+      },
+      "upgrades": [
+        { "level": 1, "cost_caps": 0, "output_multiplier": 1.0 },
+        { "level": 2, "cost_caps": 300, "output_multiplier": 1.35 },
+        { "level": 3, "cost_caps": 900, "output_multiplier": 1.8 }
+      ],
+      "art": {
+        "room_svg": "res://assets/svg/vault_entrance_room.svg"
+      }
+    },
+    {
+      "id": "diner",
+      "name": "Yemekhane",
+      "category": "production",
+      "buildable": true,
+      "destructible": true,
+      "width_cells": 1,
+      "max_merge_cells": 3,
+      "max_dwellers_per_cell": 2,
+      "stat_affinity": "A",
+      "base_cost_caps": 120,
+      "cost_increment_caps": 30,
+      "power_consumption_per_min": 1.5,
+      "production": {
+        "resource": "food",
+        "base_amount": 16,
+        "base_cycle_seconds": 60
+      },
+      "storage_bonus": {
+        "food": 100
+      },
+      "upgrades": [
+        { "level": 1, "cost_caps": 0, "output_multiplier": 1.0 },
+        { "level": 2, "cost_caps": 300, "output_multiplier": 1.35 },
+        { "level": 3, "cost_caps": 900, "output_multiplier": 1.8 }
+      ],
+      "art": {
+        "room_svg": "res://assets/svg/vault_entrance_room.svg"
+      }
+    },
+    {
+      "id": "living_quarters",
+      "name": "Yaşam Alanı",
+      "category": "population",
+      "buildable": true,
+      "destructible": true,
+      "width_cells": 1,
+      "max_merge_cells": 3,
+      "max_dwellers_per_cell": 2,
+      "stat_affinity": "C",
+      "base_cost_caps": 100,
+      "cost_increment_caps": 25,
+      "power_consumption_per_min": 1.0,
+      "production": null,
+      "storage_bonus": {
+        "population_cap": 8
+      },
+      "upgrades": [
+        { "level": 1, "cost_caps": 0, "population_cap": 8 },
+        { "level": 2, "cost_caps": 300, "population_cap": 14 },
+        { "level": 3, "cost_caps": 900, "population_cap": 20 }
+      ],
+      "art": {
+        "room_svg": "res://assets/svg/vault_entrance_room.svg"
+      }
+    },
+    {
+      "id": "medbay",
+      "name": "Revir",
+      "category": "medical",
+      "buildable": true,
+      "destructible": true,
+      "width_cells": 1,
+      "max_merge_cells": 3,
+      "max_dwellers_per_cell": 2,
+      "stat_affinity": "I",
+      "base_cost_caps": 200,
+      "cost_increment_caps": 50,
+      "power_consumption_per_min": 2.0,
+      "production": {
+        "resource": "stimpak",
+        "base_amount": 1,
+        "base_cycle_seconds": 180
+      },
+      "storage_bonus": {
+        "stimpak": 10
+      },
+      "upgrades": [
+        { "level": 1, "cost_caps": 0, "output_multiplier": 1.0 },
+        { "level": 2, "cost_caps": 450, "output_multiplier": 1.5 },
+        { "level": 3, "cost_caps": 1200, "output_multiplier": 2.0 }
+      ],
+      "art": {
+        "room_svg": "res://assets/svg/vault_entrance_room.svg"
+      }
+    }
+  ]
+}

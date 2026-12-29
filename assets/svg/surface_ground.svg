@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 220" width="1600" height="220">
+  <defs>
+    <linearGradient id="topSoil" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#8b693c"/>
+      <stop offset="35%" stop-color="#614628"/>
+      <stop offset="100%" stop-color="#362619"/>
+    </linearGradient>
+    <linearGradient id="bunkerHill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#766d62"/>
+      <stop offset="50%" stop-color="#4c463f"/>
+      <stop offset="100%" stop-color="#2b2622"/>
+    </linearGradient>
+    <linearGradient id="rustPipe" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#704a32"/>
+      <stop offset="50%" stop-color="#a6724c"/>
+      <stop offset="100%" stop-color="#4a3020"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Bunker concrete entrance mound on surface -->
+  <path d="M290 128 L355 56 L660 56 L735 128 Z" fill="url(#bunkerHill)" stroke="#181410" stroke-width="5" stroke-linejoin="round"/>
+  <rect x="380" y="72" width="250" height="44" fill="#3a3632" stroke="#181410" stroke-width="4"/>
+  <!-- Concrete seams & reinforcement ribs -->
+  <line x1="440" y1="56" x2="440" y2="120" stroke="#181410" stroke-width="3"/>
+  <line x1="570" y1="56" x2="570" y2="120" stroke="#181410" stroke-width="3"/>
+  <!-- Surface air intake vent stack -->
+  <rect x="605" y="18" width="26" height="44" fill="url(#rustPipe)" stroke="#181410" stroke-width="4"/>
+  <path d="M594 18 L642 18 L636 8 L600 8 Z" fill="#5e6770" stroke="#181410" stroke-width="4"/>
+  <!-- Hazard warning post -->
+  <rect x="780" y="74" width="8" height="54" fill="#5c4836" stroke="#181410" stroke-width="3"/>
+  <polygon points="784,48 806,82 762,82" fill="#eab308" stroke="#181410" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="784" cy="70" r="5" fill="#181410"/>
+
+  <!-- Cracked desert surface crust -->
+  <path d="M0 118 Q 160 108, 320 122 T 680 116 T 1060 124 T 1400 112 L 1600 120 L 1600 220 L 0 220 Z" fill="url(#topSoil)" stroke="#181410" stroke-width="5"/>
+
+  <!-- Surface rocks, dead scrub, and cracks -->
+  <g fill="#4f3b28" stroke="#181410" stroke-width="3" stroke-linejoin="round">
+    <polygon points="110,126 142,102 186,112 204,132 104,134"/>
+    <polygon points="940,124 974,98 1018,116 1024,132 932,130"/>
+    <polygon points="1310,120 1356,96 1390,118 1304,126"/>
+  </g>
+  <!-- Dead scrub twigs -->
+  <g fill="none" stroke="#2c2116" stroke-width="4" stroke-linecap="round">
+    <path d="M242 118 L236 86 M238 100 L224 90 M238 98 L252 88"/>
+    <path d="M1120 120 L1128 84 M1124 102 L1110 92 M1126 96 L1144 88"/>
+  </g>
+  <!-- Soil geological strata strip -->
+  <path d="M0 165 Q 240 152, 480 168 T 960 160 T 1440 170 L 1600 164 L 1600 220 L 0 220 Z" fill="#2c2017" opacity="0.72"/>
+  <g stroke="#181410" stroke-width="2.5" opacity="0.55" fill="none">
+    <path d="M180 144 L212 158 L198 176"/>
+    <path d="M860 140 L885 162 L910 156"/>
+    <path d="M1230 148 L1208 172 L1224 190"/>
+  </g>
+</svg>

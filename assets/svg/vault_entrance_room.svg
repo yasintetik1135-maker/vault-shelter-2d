@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" width="640" height="240">
+  <defs>
+    <linearGradient id="wallBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#222a33"/>
+      <stop offset="22%" stop-color="#35404d"/>
+      <stop offset="78%" stop-color="#2d3642"/>
+      <stop offset="100%" stop-color="#191f26"/>
+    </linearGradient>
+    <linearGradient id="floorMetal" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#5c6875"/>
+      <stop offset="45%" stop-color="#3a434e"/>
+      <stop offset="100%" stop-color="#1f252c"/>
+    </linearGradient>
+    <linearGradient id="pipeCopper" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#d49363"/>
+      <stop offset="50%" stop-color="#9c5c33"/>
+      <stop offset="100%" stop-color="#522e18"/>
+    </linearGradient>
+    <linearGradient id="pipeSteel" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#8b99a8"/>
+      <stop offset="50%" stop-color="#525f6e"/>
+      <stop offset="100%" stop-color="#2c3540"/>
+    </linearGradient>
+    <linearGradient id="screenGlow" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#5eead4"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Recessed concrete/steel back wall -->
+  <rect x="0" y="0" width="640" height="240" fill="url(#wallBg)"/>
+
+  <!-- Armored wall panel seams -->
+  <g stroke="#1a2028" stroke-width="3">
+    <line x1="160" y1="24" x2="160" y2="200"/>
+    <line x1="320" y1="24" x2="320" y2="200"/>
+    <line x1="480" y1="24" x2="480" y2="200"/>
+    <line x1="0" y1="138" x2="640" y2="138" stroke="#202833" stroke-width="2.5"/>
+  </g>
+  <!-- Subtle panel highlight lines -->
+  <g stroke="#4b5a6b" stroke-width="1.5" opacity="0.5">
+    <line x1="163" y1="26" x2="163" y2="198"/>
+    <line x1="323" y1="26" x2="323" y2="198"/>
+    <line x1="483" y1="26" x2="483" y2="198"/>
+  </g>
+
+  <!-- Overhead utility pipes & conduits -->
+  <rect x="0" y="28" width="640" height="12" fill="url(#pipeSteel)" stroke="#12161c" stroke-width="2.5"/>
+  <rect x="0" y="44" width="640" height="9" fill="url(#pipeCopper)" stroke="#12161c" stroke-width="2"/>
+  <!-- Pipe clamps -->
+  <g fill="#475361" stroke="#12161c" stroke-width="2">
+    <rect x="92" y="25" width="12" height="31" rx="2"/>
+    <rect x="260" y="25" width="12" height="31" rx="2"/>
+    <rect x="430" y="25" width="12" height="31" rx="2"/>
+    <rect x="564" y="25" width="12" height="31" rx="2"/>
+  </g>
+  <!-- Hanging power cable -->
+  <path d="M180 53 Q 250 74, 320 53 T 460 53" fill="none" stroke="#15191f" stroke-width="4"/>
+  <path d="M180 53 Q 250 72, 320 53 T 460 53" fill="none" stroke="#eab308" stroke-width="1.5" stroke-dasharray="10 8"/>
+
+  <!-- Wall ventilation grate -->
+  <g>
+    <rect x="352" y="72" width="76" height="48" rx="4" fill="#1d242d" stroke="#12161c" stroke-width="3"/>
+    <g stroke="#3d4957" stroke-width="3">
+      <line x1="360" y1="82" x2="420" y2="82"/>
+      <line x1="360" y1="92" x2="420" y2="92"/>
+      <line x1="360" y1="102" x2="420" y2="102"/>
+      <line x1="360" y1="112" x2="420" y2="112"/>
+    </g>
+  </g>
+
+  <!-- Security Control Console on right side -->
+  <g>
+    <rect x="462" y="108" width="96" height="92" rx="4" fill="#3a4552" stroke="#12161c" stroke-width="3.5"/>
+    <rect x="472" y="118" width="76" height="38" rx="3" fill="#141b22" stroke="#12161c" stroke-width="2.5"/>
+    <rect x="476" y="122" width="68" height="30" rx="2" fill="url(#screenGlow)"/>
+    <!-- Radar / waveform lines on screen -->
+    <polyline points="480,140 494,140 500,128 508,146 516,134 524,140 540,140" fill="none" stroke="#ecfeff" stroke-width="2"/>
+    <!-- Console indicator LEDs & buttons -->
+    <circle cx="480" cy="168" r="4" fill="#22c55e" stroke="#12161c" stroke-width="1.5"/>
+    <circle cx="494" cy="168" r="4" fill="#eab308" stroke="#12161c" stroke-width="1.5"/>
+    <circle cx="508" cy="168" r="4" fill="#ef4444" stroke="#12161c" stroke-width="1.5"/>
+    <rect x="520" y="164" width="26" height="8" rx="2" fill="#64748b" stroke="#12161c" stroke-width="1.5"/>
+    <rect x="472" y="182" width="76" height="10" rx="2" fill="#252e38" stroke="#12161c" stroke-width="1.5"/>
+  </g>
+
+  <!-- Overhead industrial light fixtures -->
+  <g>
+    <polygon points="210,16 270,16 282,30 198,30" fill="#475569" stroke="#12161c" stroke-width="3"/>
+    <rect x="208" y="28" width="64" height="6" rx="2" fill="#fef08a"/>
+    <polygon points="480,16 540,16 552,30 468,30" fill="#475569" stroke="#12161c" stroke-width="3"/>
+    <rect x="478" y="28" width="64" height="6" rx="2" fill="#bae6fd"/>
+  </g>
+
+  <!-- Heavy steel ceiling & floor beams (cutaway frame) -->
+  <rect x="0" y="0" width="640" height="20" fill="url(#floorMetal)" stroke="#12161c" stroke-width="3.5"/>
+  <rect x="0" y="200" width="640" height="40" fill="url(#floorMetal)" stroke="#12161c" stroke-width="3.5"/>
+  <!-- Hazard floor trim strip -->
+  <rect x="0" y="200" width="640" height="8" fill="#eab308" stroke="#12161c" stroke-width="2"/>
+  <g fill="#181c22">
+    <polygon points="20,200 36,200 28,208 12,208"/>
+    <polygon points="60,200 76,200 68,208 52,208"/>
+    <polygon points="100,200 116,200 108,208 92,208"/>
+    <polygon points="140,200 156,200 148,208 132,208"/>
+    <polygon points="500,200 516,200 508,208 492,208"/>
+    <polygon points="540,200 556,200 548,208 532,208"/>
+    <polygon points="580,200 596,200 588,208 572,208"/>
+  </g>
+
+  <!-- Left & Right structural steel columns -->
+  <rect x="0" y="0" width="18" height="240" fill="#3a4450" stroke="#12161c" stroke-width="3.5"/>
+  <rect x="622" y="0" width="18" height="240" fill="#3a4450" stroke="#12161c" stroke-width="3.5"/>
+  <!-- Column rivets -->
+  <g fill="#7c8c9e">
+    <circle cx="9" cy="40" r="2.5"/><circle cx="9" cy="95" r="2.5"/><circle cx="9" cy="150" r="2.5"/><circle cx="9" cy="218" r="2.5"/>
+    <circle cx="631" cy="40" r="2.5"/><circle cx="631" cy="95" r="2.5"/><circle cx="631" cy="150" r="2.5"/><circle cx="631" cy="218" r="2.5"/>
+  </g>
+</svg>

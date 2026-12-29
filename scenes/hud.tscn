@@ -1,0 +1,329 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
+[ext_resource type="Texture2D" path="res://assets/svg/icon_energy.svg" id="2_energy"]
+[ext_resource type="Texture2D" path="res://assets/svg/icon_water.svg" id="3_water"]
+[ext_resource type="Texture2D" path="res://assets/svg/icon_food.svg" id="4_food"]
+[ext_resource type="Texture2D" path="res://assets/svg/icon_caps.svg" id="5_caps"]
+[ext_resource type="Texture2D" path="res://assets/svg/icon_dwellers.svg" id="6_dwellers"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
+content_margin_left = 14.0
+content_margin_top = 8.0
+content_margin_right = 14.0
+content_margin_bottom = 8.0
+bg_color = Color(0.086, 0.114, 0.149, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0.918, 0.702, 0.031, 0.92)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
+bg_color = Color(0.06, 0.08, 0.11, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.28, 0.34, 0.42, 0.9)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_energy_fill"]
+bg_color = Color(0.98, 0.8, 0.08, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_water_fill"]
+bg_color = Color(0.22, 0.74, 0.97, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_food_fill"]
+bg_color = Color(0.29, 0.87, 0.5, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pill"]
+content_margin_left = 10.0
+content_margin_top = 5.0
+content_margin_right = 10.0
+content_margin_bottom = 5.0
+bg_color = Color(0.08, 0.1, 0.13, 0.82)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.38, 0.46, 0.55, 0.75)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fps"]
+content_margin_left = 10.0
+content_margin_top = 4.0
+content_margin_right = 10.0
+content_margin_bottom = 4.0
+bg_color = Color(0.05, 0.08, 0.11, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.3, 0.4, 0.5, 0.85)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="HUD" type="CanvasLayer"]
+layer = 10
+script = ExtResource("1_hud")
+
+[node name="SafeAreaMargin" type="MarginContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 10
+
+[node name="RootVBox" type="VBoxContainer" parent="SafeAreaMargin"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="TopBarPanel" type="PanelContainer" parent="SafeAreaMargin/RootVBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_topbar")
+
+[node name="TopBarHBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel"]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="VaultBadge" type="Label" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.8, 0.08, 1)
+theme_override_font_sizes/font_size = 18
+text = "SIĞINAK 07"
+
+[node name="Sep1" type="VSeparator" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
+layout_mode = 2
+
+[node name="EnergyBlock" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="EnergyIcon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/EnergyBlock"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+texture = ExtResource("2_energy")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EnergyVBox" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/EnergyBlock"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="EnergyHeader" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/EnergyBlock/EnergyVBox"]
+layout_mode = 2
+
+[node name="EnergyTitle" type="Label" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/EnergyBlock/EnergyVBox/EnergyHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.86, 0.92, 1)
+theme_override_font_sizes/font_size = 12
+text = "ENERJİ"
+
+[node name="EnergyValue" type="Label" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/EnergyBlock/EnergyVBox/EnergyHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.99, 0.93, 0.54, 1)
+theme_override_font_sizes/font_size = 12
+text = "86/100"
+horizontal_alignment = 2
+
+[node name="EnergyBar" type="ProgressBar" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/EnergyBlock/EnergyVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 10)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_energy_fill")
+value = 86.0
+show_percentage = false
+
+[node name="WaterBlock" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="WaterIcon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/WaterBlock"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+texture = ExtResource("3_water")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="WaterVBox" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/WaterBlock"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="WaterHeader" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/WaterBlock/WaterVBox"]
+layout_mode = 2
+
+[node name="WaterTitle" type="Label" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/WaterBlock/WaterVBox/WaterHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.86, 0.92, 1)
+theme_override_font_sizes/font_size = 12
+text = "SU"
+
+[node name="WaterValue" type="Label" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/WaterBlock/WaterVBox/WaterHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.73, 0.9, 0.99, 1)
+theme_override_font_sizes/font_size = 12
+text = "78/100"
+horizontal_alignment = 2
+
+[node name="WaterBar" type="ProgressBar" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/WaterBlock/WaterVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 10)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_water_fill")
+value = 78.0
+show_percentage = false
+
+[node name="FoodBlock" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="FoodIcon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/FoodBlock"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+texture = ExtResource("4_food")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="FoodVBox" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/FoodBlock"]
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="FoodHeader" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/FoodBlock/FoodVBox"]
+layout_mode = 2
+
+[node name="FoodTitle" type="Label" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/FoodBlock/FoodVBox/FoodHeader"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.86, 0.92, 1)
+theme_override_font_sizes/font_size = 12
+text = "YEMEK"
+
+[node name="FoodValue" type="Label" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/FoodBlock/FoodVBox/FoodHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.73, 0.97, 0.82, 1)
+theme_override_font_sizes/font_size = 12
+text = "82/100"
+horizontal_alignment = 2
+
+[node name="FoodBar" type="ProgressBar" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/FoodBlock/FoodVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 10)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_food_fill")
+value = 82.0
+show_percentage = false
+
+[node name="Sep2" type="VSeparator" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
+layout_mode = 2
+
+[node name="CapsBlock" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="CapsIcon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/CapsBlock"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+texture = ExtResource("5_caps")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CapsValue" type="Label" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/CapsBlock"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.99, 0.83, 0.3, 1)
+theme_override_font_sizes/font_size = 16
+text = "500"
+
+[node name="DwellersBlock" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="DwellersIcon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/DwellersBlock"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+texture = ExtResource("6_dwellers")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DwellersValue" type="Label" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/DwellersBlock"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.86, 0.99, 1)
+theme_override_font_sizes/font_size = 16
+text = "3/12"
+
+[node name="Spacer" type="Control" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="FpsBadge" type="PanelContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_fps")
+
+[node name="FpsValue" type="Label" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/FpsBadge"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.95, 0.55, 1)
+theme_override_font_sizes/font_size = 14
+text = "60 FPS"
+
+[node name="MiddleSpacer" type="Control" parent="SafeAreaMargin/RootVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="BottomHintBar" type="HBoxContainer" parent="SafeAreaMargin/RootVBox"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="HintPanel" type="PanelContainer" parent="SafeAreaMargin/RootVBox/BottomHintBar"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
+
+[node name="HintLabel" type="Label" parent="SafeAreaMargin/RootVBox/BottomHintBar/HintPanel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.88, 0.93, 0.92)
+theme_override_font_sizes/font_size = 12
+text = "FAZ 0 • 1 Parmak: Kaydır  |  2 Parmak: Yakınlaştır"

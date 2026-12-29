@@ -1,0 +1,107 @@
+{
+  "schema_version": "1.0.0",
+  "rarities": ["common", "uncommon", "rare", "legendary"],
+  "items": [
+    {
+      "id": "wpn_rusty_pistol",
+      "name": "Paslı 10mm Tabanca",
+      "type": "weapon",
+      "rarity": "common",
+      "damage_min": 4,
+      "damage_max": 6,
+      "scrap_value_caps": 15,
+      "stackable": false,
+      "description": "Sığınak güvenlik dolabından çıkan güvenilir yedek tabanca."
+    },
+    {
+      "id": "wpn_scrap_shotgun",
+      "name": "Hurda Pompalı Tüfek",
+      "type": "weapon",
+      "rarity": "uncommon",
+      "damage_min": 9,
+      "damage_max": 13,
+      "scrap_value_caps": 45,
+      "stackable": false,
+      "description": "Yakın mesafede kapı savunması için etkili boru tüfek."
+    },
+    {
+      "id": "wpn_laser_carbine",
+      "name": "Optik Lazer Karabina",
+      "type": "weapon",
+      "rarity": "rare",
+      "damage_min": 16,
+      "damage_max": 22,
+      "scrap_value_caps": 150,
+      "stackable": false,
+      "description": "Sığınak laboratuvarında kalibre edilmiş yüksek enerjili ışın tüfeği."
+    },
+    {
+      "id": "out_vault_jumpsuit",
+      "name": "Sığınak 07 Tulumu",
+      "type": "outfit",
+      "rarity": "common",
+      "stat_bonuses": {},
+      "scrap_value_caps": 10,
+      "stackable": false,
+      "description": "Standart dayanıklı mavi-sarı sığınak üniforması."
+    },
+    {
+      "id": "out_engineer_rig",
+      "name": "Mühendis İş Tulumu",
+      "type": "outfit",
+      "rarity": "uncommon",
+      "stat_bonuses": { "S": 2, "I": 1 },
+      "scrap_value_caps": 40,
+      "stackable": false,
+      "description": "Güç jeneratöründe verimi artıran yalıtımlı iş kıyafeti."
+    },
+    {
+      "id": "out_wasteland_coat",
+      "name": "Çorak Toprak Paltosu",
+      "type": "outfit",
+      "rarity": "rare",
+      "stat_bonuses": { "E": 3, "P": 2 },
+      "scrap_value_caps": 120,
+      "stackable": false,
+      "description": "Radyasyon fırtınalarına karşı güçlendirilmiş keşif paltosu."
+    },
+    {
+      "id": "con_stimpak",
+      "name": "Stimpak Enjektörü",
+      "type": "consumable",
+      "rarity": "common",
+      "effect": { "heal_hp_percent": 50 },
+      "scrap_value_caps": 20,
+      "stackable": true,
+      "description": "Sakinlerin sağlığını anında yeniler."
+    },
+    {
+      "id": "con_radaway",
+      "name": "RadAway Paketi",
+      "type": "consumable",
+      "rarity": "common",
+      "effect": { "clear_rad_percent": 50 },
+      "scrap_value_caps": 25,
+      "stackable": true,
+      "description": "Radyasyon birikimini temizler."
+    },
+    {
+      "id": "jnk_copper_coil",
+      "name": "Bakır Bobin",
+      "type": "junk",
+      "rarity": "common",
+      "scrap_value_caps": 12,
+      "stackable": true,
+      "description": "Oda yükseltmeleri ve elektronik üretim için temel hurda."
+    },
+    {
+      "id": "jnk_circuit_board",
+      "name": "Askeri Devre Kartı",
+      "type": "junk",
+      "rarity": "rare",
+      "scrap_value_caps": 65,
+      "stackable": true,
+      "description": "İleri seviye sığınak sistemleri ve silah üretimi için nadir parça."
+    }
+  ]
+}

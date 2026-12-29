@@ -1,0 +1,123 @@
+name: Build Android APK (Godot 4.8-stable)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.8"
+  GODOT_RELEASE: "4.8-stable"
+  EXPORT_TEMPLATE_DIR: "4.8.stable"
+  APK_NAME: "vault-shelter-phase0-arm64.apk"
+
+jobs:
+  build-android-apk:
+    name: Build arm64-v8a Debug APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate data schemas & SVG assets
+        run: python3 tools/validate_data.py
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cache Godot 4.8-stable & Export Templates
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/godot-ci
+          key: godot-${{ env.GODOT_RELEASE }}-linux-x86_64-templates
+
+      - name: Install Godot 4.8-stable & Android Export Templates
+        run: |
+          mkdir -p ~/.cache/godot-ci ~/.local/bin ~/.local/share/godot/export_templates/${EXPORT_TEMPLATE_DIR}
+
+          GODOT_ZIP=~/.cache/godot-ci/Godot_v${GODOT_RELEASE}_linux.x86_64.zip
+          TEMPLATES_TPZ=~/.cache/godot-ci/Godot_v${GODOT_RELEASE}_export_templates.tpz
+
+          if [ ! -f "$GODOT_ZIP" ]; then
+            curl -fsSL -o "$GODOT_ZIP" \
+              "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip"
+          fi
+
+          if [ ! -f "$TEMPLATES_TPZ" ]; then
+            curl -fsSL -o "$TEMPLATES_TPZ" \
+              "https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_export_templates.tpz"
+          fi
+
+          unzip -o -q "$GODOT_ZIP" -d ~/.local/bin
+          mv ~/.local/bin/Godot_v${GODOT_RELEASE}_linux.x86_64 ~/.local/bin/godot
+          chmod +x ~/.local/bin/godot
+
+          unzip -o -q "$TEMPLATES_TPZ" -d /tmp/godot-templates
+          cp -r /tmp/godot-templates/templates/* ~/.local/share/godot/export_templates/${EXPORT_TEMPLATE_DIR}/
+          rm -rf /tmp/godot-templates
+
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          ~/.local/bin/godot --version
+
+      - name: Configure Android SDK & Ephemeral Debug Keystore
+        run: |
+          SDK_PATH="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "Using Android SDK at: $SDK_PATH"
+          ls -la "$SDK_PATH/build-tools" || true
+
+          # Generate ephemeral debug keystore outside workspace (never committed)
+          rm -f /tmp/debug.keystore
+          keytool -genkeypair -v \
+            -keystore /tmp/debug.keystore \
+            -alias androiddebugkey \
+            -storepass android \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-4.8.tres <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "${SDK_PATH}"
+          export/android/java_sdk_path = "${JAVA_HOME}"
+          export/android/debug_keystore = "/tmp/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+          cp ~/.config/godot/editor_settings-4.8.tres ~/.config/godot/editor_settings-4.tres
+
+      - name: Import Godot project assets (SVG & scenes)
+        run: |
+          godot --headless --import --quit-after 2 || godot --headless --import
+
+      - name: Export arm64-v8a Signed Debug APK
+        run: |
+          mkdir -p build
+          godot --headless --verbose --export-debug "Android" "build/${APK_NAME}"
+          ls -lh "build/${APK_NAME}"
+
+      - name: Verify APK signature & arm64-v8a binary
+        run: |
+          SDK_PATH="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          APKSIGNER=$(find "$SDK_PATH/build-tools" -name apksigner | sort -V | tail -n 1)
+          echo "Verifying APK with: $APKSIGNER"
+          "$APKSIGNER" verify --verbose "build/${APK_NAME}"
+          unzip -l "build/${APK_NAME}" | grep "lib/arm64-v8a/libgodot_android.so"
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vault-shelter-phase0-arm64-apk
+          path: build/${{ env.APK_NAME }}
+          if-no-files-found: error
+          retention-days: 30

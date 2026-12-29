@@ -1,0 +1,36 @@
+# Godot 4+ specific ignores
+.godot/
+*.translation
+
+# Godot-specific ignores
+.import/
+export.cfg
+export_credentials.cfg
+
+# Build artifacts & Android packages
+build/
+*.apk
+*.aab
+*.obb
+*.pck
+*.zip
+
+# Secrets & Android signing keystores (NEVER commit)
+*.keystore
+*.jks
+*.key
+*.pem
+*.p12
+*.env
+.env*
+local.properties
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+*~
+*.swp
+.vscode/
+.idea/
+__pycache__/
+*.pyc

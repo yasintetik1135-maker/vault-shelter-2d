@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 420" width="1600" height="420">
+  <defs>
+    <linearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2b3026"/>
+      <stop offset="35%" stop-color="#5a5c34"/>
+      <stop offset="72%" stop-color="#a88b43"/>
+      <stop offset="100%" stop-color="#d49f4e"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="74%" cy="56%" r="36%">
+      <stop offset="0%" stop-color="#fff4b8" stop-opacity="0.95"/>
+      <stop offset="28%" stop-color="#f0b84b" stop-opacity="0.55"/>
+      <stop offset="68%" stop-color="#b87630" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#b87630" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mesaFar" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#695c3c"/>
+      <stop offset="100%" stop-color="#3d3426"/>
+    </linearGradient>
+    <linearGradient id="mesaNear" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4e402c"/>
+      <stop offset="100%" stop-color="#292118"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Sky base -->
+  <rect width="1600" height="420" fill="url(#skyGrad)"/>
+  <rect width="1600" height="420" fill="url(#sunGlow)"/>
+
+  <!-- Toxic haze cloud bands -->
+  <g opacity="0.32" fill="#d9c675">
+    <path d="M-20 110 Q 140 84, 320 112 T 680 104 T 1060 118 T 1420 96 L 1620 108 L 1620 148 Q 1340 130, 1020 146 T 420 138 T -20 146 Z"/>
+    <path d="M80 185 Q 290 165, 520 188 T 980 176 T 1460 190 L 1620 182 L 1620 212 Q 1240 202, 860 214 T 180 204 Z" fill="#f2d580"/>
+  </g>
+
+  <!-- Radioactive Sun -->
+  <circle cx="1184" cy="235" r="56" fill="#fff3bd" opacity="0.88"/>
+  <circle cx="1184" cy="235" r="76" fill="none" stroke="#ffd873" stroke-width="4" opacity="0.35"/>
+
+  <!-- Far mesas and ruined skyline -->
+  <path d="M0 325 L110 295 L180 295 L230 250 L360 250 L410 305 L540 305 L610 268 L740 268 L800 315 L970 315 L1030 278 L1120 278 L1190 312 L1340 312 L1410 256 L1540 256 L1600 295 L1600 420 L0 420 Z" fill="url(#mesaFar)" stroke="#2c2419" stroke-width="3"/>
+
+  <!-- Distant broken radio tower & ruin silhouettes -->
+  <g fill="#3b3124" stroke="#201a13" stroke-width="2">
+    <polygon points="865,315 882,212 894,212 910,315"/>
+    <line x1="870" y1="280" x2="905" y2="280" stroke="#201a13" stroke-width="3"/>
+    <line x1="875" y1="248" x2="900" y2="248" stroke="#201a13" stroke-width="3"/>
+    <rect x="640" y="232" width="24" height="40"/>
+    <rect x="670" y="246" width="18" height="26"/>
+    <polygon points="1285,312 1285,252 1308,262 1308,312"/>
+    <polygon points="1315,312 1315,270 1334,270 1334,312"/>
+  </g>
+
+  <!-- Near jagged wasteland ridge -->
+  <path d="M0 355 L140 326 L260 342 L390 316 L510 352 L690 346 L830 322 L950 356 L1140 338 L1280 358 L1430 320 L1600 348 L1600 420 L0 420 Z" fill="url(#mesaNear)" stroke="#1a140e" stroke-width="4"/>
+
+  <!-- Atmospheric ground mist -->
+  <rect x="0" y="340" width="1600" height="80" fill="#c79544" opacity="0.16"/>
+</svg>

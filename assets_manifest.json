@@ -44,6 +44,13 @@
     { "path": "assets/sprites/icon_dwellers.png", "category": "hud_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
     { "path": "assets/sprites/icon_storage.png", "category": "hud_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
     { "path": "assets/sprites/icon_elevator.png", "category": "hud_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
-    { "path": "assets/sprites/icon_build.png", "category": "hud_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" }
+    { "path": "assets/sprites/icon_build.png", "category": "hud_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/icon_happiness.png", "category": "hud_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/icon_hammer.png", "category": "hud_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/icon_terminal.png", "category": "hud_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/icon_rush.png", "category": "hud_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/icon_upgrade.png", "category": "hud_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/icon_trash.png", "category": "hud_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/icon_close.png", "category": "hud_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" }
   ]
 }

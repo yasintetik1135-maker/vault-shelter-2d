@@ -182,6 +182,15 @@ func get_rush_risk_percent(luck_sum: int) -> int:
 	return clampi(int(round(25.0 + rush_heat - float(luck_sum) * 2.0)), 10, 80)
 
 
+var _last_cycle_seconds: float = 18.0
+
+
+func get_remaining_seconds() -> int:
+	if not is_production_room() or ready_to_collect:
+		return 0
+	return maxi(1, int(ceil((1.0 - prod_progress) * _last_cycle_seconds)))
+
+
 func tick_production(delta: float, stat_sum: int, worker_count: int) -> void:
 	if rush_heat > 0.0:
 		rush_heat = maxf(0.0, rush_heat - delta * 0.25)
@@ -191,10 +200,10 @@ func tick_production(delta: float, stat_sum: int, worker_count: int) -> void:
 	if worker_count <= 0:
 		return
 
-	# Base cycle ~22 seconds, accelerated by total matching stat of active workers
-	var speed_factor: float = 0.65 + float(max(1, stat_sum)) * 0.14
-	var cycle_seconds: float = 24.0 / speed_factor
-	prod_progress = minf(1.0, prod_progress + delta / maxf(4.5, cycle_seconds))
+	# Snappy 15-22s production cycle accelerated by workers' matching stat
+	var speed_factor: float = 0.72 + float(max(1, stat_sum)) * 0.14
+	_last_cycle_seconds = maxf(5.0, 20.0 / speed_factor)
+	prod_progress = minf(1.0, prod_progress + delta / _last_cycle_seconds)
 	if prod_progress >= 1.0:
 		ready_to_collect = true
 	queue_redraw()
@@ -476,12 +485,15 @@ func _draw() -> void:
 
 	# Glowing bobbing collect icon when production is ready!
 	if ready_to_collect and _tex_collect_badge != null:
-		var bob_y: float = sin(_light_phase * 5.0) * 5.0
-		var center := Vector2(w * 0.5, h * 0.44 + bob_y)
-		var bsz: float = 52.0
+		var bob_y: float = sin(_light_phase * 5.2) * 6.0
+		var pulse_a: float = 0.55 + 0.45 * sin(_light_phase * 6.5)
+		var center := Vector2(w * 0.5, h * 0.36 + bob_y)
+		var bsz: float = 60.0
+		draw_rect(Rect2(center.x - bsz * 0.5 - 4.0, center.y - bsz * 0.5 - 4.0, bsz + 8.0, bsz + 8.0), Color(0.32, 0.88, 0.47, 0.35 * pulse_a), true)
 		draw_texture_rect(_tex_collect_badge, Rect2(center.x - bsz * 0.5, center.y - bsz * 0.5, bsz, bsz), false)
+		draw_rect(Rect2(center.x - bsz * 0.5 - 2.0, center.y - bsz * 0.5 - 2.0, bsz + 4.0, bsz + 4.0), Color(0.38, 0.94, 0.52, 0.95 * pulse_a), false, 2.5)
 		if _tex_res_icon != null:
-			var isz: float = 32.0
+			var isz: float = 36.0
 			draw_texture_rect(_tex_res_icon, Rect2(center.x - isz * 0.5, center.y - isz * 0.5, isz, isz), false)
 
 	# Fire crisis border & extinguish progress bar

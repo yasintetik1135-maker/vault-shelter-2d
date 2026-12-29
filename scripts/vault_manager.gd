@@ -139,6 +139,18 @@ func find_dweller_at(world_pos: Vector2) -> PixelDweller:
 	return null
 
 
+func get_all_dwellers() -> Array[PixelDweller]:
+	return _dwellers
+
+
+func select_dweller_from_ui(dweller: PixelDweller) -> void:
+	if dweller == null or not is_instance_valid(dweller):
+		return
+	cancel_build_mode()
+	_select_room(null)
+	_select_dweller(dweller)
+
+
 func get_room_occupants(room: VaultRoom) -> Array[PixelDweller]:
 	var list: Array[PixelDweller] = []
 	for d in _dwellers:
@@ -921,17 +933,36 @@ func _recalculate_caps_and_power() -> void:
 
 
 func _emit_state() -> void:
+	var hap_sum: float = 0.0
+	for d in _dwellers:
+		if is_instance_valid(d):
+			hap_sum += d.happiness
+	var avg_hap: int = int(round(hap_sum / float(maxi(1, _dwellers.size()))))
+
+	var powered_cells: int = 0
+	for r in _rooms:
+		if r.room_id != "vault_entrance" and r.room_id != "power_generator":
+			powered_cells += r.width_cells
+
+	var e_thresh: float = clampf(0.18 + float(powered_cells) * 0.025, 0.18, 0.48)
+	var wf_thresh: float = clampf(0.18 + float(_dwellers.size()) * 0.022, 0.18, 0.48)
+
 	vault_state_changed.emit({
 		"energy": int(round(energy)),
 		"energy_max": energy_max,
+		"energy_threshold": e_thresh,
 		"water": int(round(water)),
 		"water_max": water_max,
+		"water_threshold": wf_thresh,
 		"food": int(round(food)),
 		"food_max": food_max,
+		"food_threshold": wf_thresh,
 		"caps": caps,
 		"dwellers": _dwellers.size(),
 		"dwellers_max": dwellers_max,
+		"happiness": avg_hap,
 		"item_storage": item_storage_max,
+		"room_count": _rooms.size(),
 	})
 
 

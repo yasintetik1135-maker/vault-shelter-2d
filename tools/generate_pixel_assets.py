@@ -1016,6 +1016,75 @@ def gen_hud_icons() -> None:
     ic.border(9, 3, 4, 4, C_OUTLINE)
     ic.save_png(OUT_DIR / "icon_build.png")
 
+    # Retro Green Terminal UI Icons (16x16 transparent-bg crisp phosphor green/amber/red)
+    c_pg = (82, 224, 120, 255)      # phosphor green
+    c_pg2 = (166, 248, 186, 255)    # bright highlight
+    c_red = (232, 82, 74, 255)
+
+    # Happiness smiley icon
+    ic = Canvas(16, 16)
+    ic.circle(8, 8, 6, C_SLATE_1, c_pg)
+    ic.set_px(6, 6, c_pg2)
+    ic.set_px(10, 6, c_pg2)
+    ic.hline(6, 10, 5, c_pg2)
+    ic.set_px(5, 9, c_pg)
+    ic.set_px(11, 9, c_pg)
+    ic.save_png(OUT_DIR / "icon_happiness.png")
+
+    # Hammer icon (Build Menu)
+    ic = Canvas(16, 16)
+    for i in range(8):
+        ic.set_px(3 + i, 12 - i, c_pg)
+        ic.set_px(4 + i, 12 - i, c_pg2)
+    ic.rect(8, 2, 6, 4, c_pg2)
+    ic.border(8, 2, 6, 4, C_OUTLINE)
+    ic.rect(7, 3, 2, 2, c_pg)
+    ic.save_png(OUT_DIR / "icon_hammer.png")
+
+    # Terminal / Monitor icon (Vault Menu)
+    ic = Canvas(16, 16)
+    ic.rect(2, 2, 12, 9, C_SLATE_1)
+    ic.border(2, 2, 12, 9, c_pg)
+    ic.hline(4, 5, 5, c_pg2)
+    ic.hline(4, 7, 8, c_pg)
+    ic.rect(6, 11, 4, 2, c_pg)
+    ic.hline(4, 13, 8, c_pg2)
+    ic.save_png(OUT_DIR / "icon_terminal.png")
+
+    # Rush flame/speed icon
+    ic = Canvas(16, 16)
+    ic.rect(6, 8, 5, 6, C_TUNG_1)
+    ic.rect(7, 5, 3, 5, C_TUNG_2)
+    ic.set_px(8, 3, C_TUNG_3)
+    ic.set_px(5, 10, C_WARN_R)
+    ic.set_px(11, 10, C_WARN_R)
+    ic.rect(7, 10, 3, 3, C_TUNG_3)
+    ic.save_png(OUT_DIR / "icon_rush.png")
+
+    # Upgrade green up-arrow icon
+    ic = Canvas(16, 16)
+    for row in range(6):
+        ic.hline(8 - row, 3 + row, row * 2 + 1, c_pg2 if row < 3 else c_pg)
+    ic.rect(6, 9, 5, 5, c_pg)
+    ic.save_png(OUT_DIR / "icon_upgrade.png")
+
+    # Trash / Demolish red icon
+    ic = Canvas(16, 16)
+    ic.hline(4, 4, 8, c_red)
+    ic.rect(6, 2, 4, 2, c_red)
+    ic.rect(4, 5, 8, 9, (68, 24, 22, 255))
+    ic.border(4, 5, 8, 9, c_red)
+    ic.vline(6, 7, 5, c_red)
+    ic.vline(9, 7, 5, c_red)
+    ic.save_png(OUT_DIR / "icon_trash.png")
+
+    # Close X icon
+    ic = Canvas(16, 16)
+    for i in range(8):
+        ic.set_px(4 + i, 4 + i, c_pg2)
+        ic.set_px(11 - i, 4 + i, c_pg2)
+    ic.save_png(OUT_DIR / "icon_close.png")
+
     app = Canvas(64, 64, C_SLATE_1)
     app.border(0, 0, 64, 64, C_OUTLINE)
     app.border(2, 2, 60, 60, C_RUST_2)

@@ -47,6 +47,12 @@ func _ready() -> void:
 	global_position = _target_position
 
 
+func focus_on(world_pos: Vector2) -> void:
+	_target_position = world_pos
+	_target_zoom = clampf(maxf(_target_zoom, 1.05), min_zoom, max_zoom)
+	_clamp_target_position()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		_handle_screen_touch(event)

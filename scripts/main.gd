@@ -29,5 +29,10 @@ func _ready() -> void:
 	_hud.rush_requested.connect(_vault_manager.rush_selected_room)
 	_hud.demolish_requested.connect(_vault_manager.demolish_selected_room)
 	_hud.inspector_closed.connect(func(): _vault_manager.handle_world_tap(Vector2(-99999, -99999)))
+	_hud.dweller_focus_requested.connect(func(d: PixelDweller):
+		if d != null and is_instance_valid(d):
+			_camera.focus_on(d.global_position)
+			_vault_manager.select_dweller_from_ui(d)
+	)
 
 	_vault_manager._emit_state()

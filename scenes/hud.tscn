@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
 [ext_resource type="Texture2D" path="res://assets/sprites/icon_energy.png" id="2_energy"]
@@ -6,120 +6,200 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/icon_food.png" id="4_food"]
 [ext_resource type="Texture2D" path="res://assets/sprites/icon_caps.png" id="5_caps"]
 [ext_resource type="Texture2D" path="res://assets/sprites/icon_dwellers.png" id="6_dwellers"]
-[ext_resource type="Texture2D" path="res://assets/sprites/icon_build.png" id="7_build"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icon_happiness.png" id="7_hap"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icon_hammer.png" id="8_hammer"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icon_terminal.png" id="9_term"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icon_rush.png" id="10_rush"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icon_upgrade.png" id="11_upg"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icon_trash.png" id="12_trash"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icon_close.png" id="13_close"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_topbar"]
-content_margin_left = 12.0
-content_margin_top = 7.0
-content_margin_right = 12.0
-content_margin_bottom = 7.0
-bg_color = Color(0.082, 0.098, 0.129, 0.94)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_glass_pill"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+bg_color = Color(0.047, 0.075, 0.067, 0.84)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
-border_width_bottom = 3
-border_color = Color(0.431, 0.231, 0.18, 0.95)
+border_width_bottom = 2
+border_color = Color(0.28, 0.84, 0.44, 0.9)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+shadow_color = Color(0, 0, 0, 0.45)
+shadow_size = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_glass_pill_hover"]
+content_margin_left = 10.0
+content_margin_top = 6.0
+content_margin_right = 10.0
+content_margin_bottom = 6.0
+bg_color = Color(0.08, 0.14, 0.11, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.96, 0.56, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_res_pill"]
+content_margin_left = 7.0
+content_margin_top = 5.0
+content_margin_right = 7.0
+content_margin_bottom = 5.0
+bg_color = Color(0.047, 0.075, 0.067, 0.82)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.26, 0.78, 0.42, 0.86)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_size = 4
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
-bg_color = Color(0.055, 0.067, 0.086, 0.96)
+bg_color = Color(0.035, 0.055, 0.05, 0.96)
 border_width_left = 1
 border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
-border_color = Color(0.24, 0.29, 0.36, 0.95)
+border_color = Color(0.18, 0.42, 0.25, 0.95)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_energy_fill"]
-bg_color = Color(0.85, 0.576, 0.298, 1)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_green"]
+bg_color = Color(0.21, 0.82, 0.41, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_water_fill"]
-bg_color = Color(0.369, 0.58, 0.643, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_food_fill"]
-bg_color = Color(0.4, 0.494, 0.357, 1)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fps"]
-content_margin_left = 8.0
-content_margin_top = 4.0
-content_margin_right = 8.0
-content_margin_bottom = 4.0
-bg_color = Color(0.055, 0.067, 0.086, 0.95)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.24, 0.29, 0.36, 0.9)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_toast"]
-content_margin_left = 14.0
-content_margin_top = 6.0
-content_margin_right = 14.0
-content_margin_bottom = 6.0
-bg_color = Color(0.094, 0.114, 0.145, 0.95)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.949, 0.714, 0.427, 0.9)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_drawer"]
-content_margin_left = 12.0
-content_margin_top = 10.0
-content_margin_right = 12.0
-content_margin_bottom = 10.0
-bg_color = Color(0.075, 0.09, 0.118, 0.96)
-border_width_left = 2
-border_width_top = 3
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.62, 0.333, 0.22, 0.95)
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_build_btn"]
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_floating_panel"]
 content_margin_left = 14.0
 content_margin_top = 10.0
 content_margin_right = 14.0
 content_margin_bottom = 10.0
-bg_color = Color(0.149, 0.176, 0.22, 0.96)
+bg_color = Color(0.047, 0.075, 0.067, 0.93)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 3
-border_color = Color(0.949, 0.714, 0.427, 0.95)
+border_color = Color(0.3, 0.86, 0.46, 0.94)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0, 0, 0, 0.55)
+shadow_size = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_toast"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0.055, 0.082, 0.075, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.949, 0.714, 0.427, 0.94)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_icon_btn"]
+content_margin_left = 10.0
+content_margin_top = 10.0
+content_margin_right = 10.0
+content_margin_bottom = 10.0
+bg_color = Color(0.05, 0.086, 0.074, 0.9)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0.32, 0.88, 0.48, 0.95)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0, 0, 0, 0.5)
+shadow_size = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_action_rush"]
 content_margin_left = 10.0
 content_margin_top = 8.0
 content_margin_right = 10.0
 content_margin_bottom = 8.0
-bg_color = Color(0.32, 0.21, 0.11, 0.96)
+bg_color = Color(0.24, 0.15, 0.07, 0.95)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.88, 0.58, 0.24, 0.95)
+border_color = Color(0.92, 0.64, 0.26, 0.95)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_action_upg"]
 content_margin_left = 10.0
 content_margin_top = 8.0
 content_margin_right = 10.0
 content_margin_bottom = 8.0
-bg_color = Color(0.18, 0.255, 0.176, 0.96)
+bg_color = Color(0.09, 0.22, 0.13, 0.95)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.369, 0.639, 0.408, 0.95)
+border_color = Color(0.32, 0.88, 0.48, 0.95)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_action_del"]
-content_margin_left = 10.0
+content_margin_left = 8.0
 content_margin_top = 8.0
-content_margin_right = 10.0
+content_margin_right = 8.0
 content_margin_bottom = 8.0
-bg_color = Color(0.28, 0.13, 0.11, 0.96)
+bg_color = Color(0.24, 0.09, 0.09, 0.95)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.612, 0.227, 0.196, 0.95)
+border_color = Color(0.86, 0.3, 0.28, 0.95)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_action_close"]
+content_margin_left = 8.0
+content_margin_top = 8.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+bg_color = Color(0.08, 0.12, 0.11, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.28, 0.72, 0.42, 0.85)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="HUD" type="CanvasLayer"]
 layer = 10
@@ -140,205 +220,323 @@ theme_override_constants/margin_bottom = 10
 [node name="RootVBox" type="VBoxContainer" parent="SafeAreaMargin"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 8
 
-[node name="TopBarPanel" type="PanelContainer" parent="SafeAreaMargin/RootVBox"]
+[node name="TopFloatingRow" type="HBoxContainer" parent="SafeAreaMargin/RootVBox"]
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_topbar")
+mouse_filter = 2
+theme_override_constants/separation = 12
 
-[node name="TopBarHBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel"]
-layout_mode = 2
-theme_override_constants/separation = 16
-
-[node name="VaultBadge" type="Label" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.949, 0.714, 0.427, 1)
-theme_override_font_sizes/font_size = 16
-text = "SIĞINAK 07"
-
-[node name="Sep1" type="VSeparator" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
-layout_mode = 2
-
-[node name="EnergyBlock" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="EnergyIcon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/EnergyBlock"]
-custom_minimum_size = Vector2(28, 28)
-layout_mode = 2
-texture = ExtResource("2_energy")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="EnergyVBox" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/EnergyBlock"]
-layout_mode = 2
-theme_override_constants/separation = 2
-
-[node name="EnergyHeader" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/EnergyBlock/EnergyVBox"]
-layout_mode = 2
-
-[node name="EnergyTitle" type="Label" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/EnergyBlock/EnergyVBox/EnergyHeader"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.74, 0.78, 1)
-theme_override_font_sizes/font_size = 11
-text = "ENERJİ"
-
-[node name="EnergyValue" type="Label" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/EnergyBlock/EnergyVBox/EnergyHeader"]
+[node name="DwellerBadgeBtn" type="Button" parent="SafeAreaMargin/RootVBox/TopFloatingRow"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(188, 44)
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.949, 0.714, 0.427, 1)
-theme_override_font_sizes/font_size = 11
-text = "85/100"
-horizontal_alignment = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_glass_pill")
+theme_override_styles/hover = SubResource("StyleBoxFlat_glass_pill_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_glass_pill_hover")
 
-[node name="EnergyBar" type="ProgressBar" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/EnergyBlock/EnergyVBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(98, 9)
-layout_mode = 2
-theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
-theme_override_styles/fill = SubResource("StyleBoxFlat_energy_fill")
-value = 85.0
-show_percentage = false
+[node name="BadgeHBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopFloatingRow/DwellerBadgeBtn"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
 
-[node name="WaterBlock" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
+[node name="DwIcon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopFloatingRow/DwellerBadgeBtn/BadgeHBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="WaterIcon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/WaterBlock"]
-custom_minimum_size = Vector2(28, 28)
-layout_mode = 2
-texture = ExtResource("3_water")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="WaterVBox" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/WaterBlock"]
-layout_mode = 2
-theme_override_constants/separation = 2
-
-[node name="WaterHeader" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/WaterBlock/WaterVBox"]
-layout_mode = 2
-
-[node name="WaterTitle" type="Label" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/WaterBlock/WaterVBox/WaterHeader"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.74, 0.78, 1)
-theme_override_font_sizes/font_size = 11
-text = "SU"
-
-[node name="WaterValue" type="Label" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/WaterBlock/WaterVBox/WaterHeader"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.612, 0.792, 0.831, 1)
-theme_override_font_sizes/font_size = 11
-text = "34/40"
-horizontal_alignment = 2
-
-[node name="WaterBar" type="ProgressBar" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/WaterBlock/WaterVBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(98, 9)
-layout_mode = 2
-theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
-theme_override_styles/fill = SubResource("StyleBoxFlat_water_fill")
-value = 82.0
-show_percentage = false
-
-[node name="FoodBlock" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="FoodIcon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/FoodBlock"]
-custom_minimum_size = Vector2(28, 28)
-layout_mode = 2
-texture = ExtResource("4_food")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="FoodVBox" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/FoodBlock"]
-layout_mode = 2
-theme_override_constants/separation = 2
-
-[node name="FoodHeader" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/FoodBlock/FoodVBox"]
-layout_mode = 2
-
-[node name="FoodTitle" type="Label" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/FoodBlock/FoodVBox/FoodHeader"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.72, 0.74, 0.78, 1)
-theme_override_font_sizes/font_size = 11
-text = "YEMEK"
-
-[node name="FoodValue" type="Label" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/FoodBlock/FoodVBox/FoodHeader"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.518, 0.612, 0.455, 1)
-theme_override_font_sizes/font_size = 11
-text = "34/40"
-horizontal_alignment = 2
-
-[node name="FoodBar" type="ProgressBar" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/FoodBlock/FoodVBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(98, 9)
-layout_mode = 2
-theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
-theme_override_styles/fill = SubResource("StyleBoxFlat_food_fill")
-value = 82.0
-show_percentage = false
-
-[node name="Sep2" type="VSeparator" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
-layout_mode = 2
-
-[node name="CapsBlock" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="CapsIcon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/CapsBlock"]
-custom_minimum_size = Vector2(26, 26)
-layout_mode = 2
-texture = ExtResource("5_caps")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="CapsValue" type="Label" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/CapsBlock"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.949, 0.714, 0.427, 1)
-theme_override_font_sizes/font_size = 15
-text = "1200"
-
-[node name="DwellersBlock" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
-layout_mode = 2
-theme_override_constants/separation = 6
-
-[node name="DwellersIcon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/DwellersBlock"]
-custom_minimum_size = Vector2(26, 26)
-layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
 texture = ExtResource("6_dwellers")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="DwellersValue" type="Label" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/DwellersBlock"]
+[node name="DwellersValue" type="Label" parent="SafeAreaMargin/RootVBox/TopFloatingRow/DwellerBadgeBtn/BadgeHBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.78, 0.82, 0.86, 1)
-theme_override_font_sizes/font_size = 15
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.84, 0.98, 0.87, 1)
+theme_override_font_sizes/font_size = 17
 text = "4/6"
 
-[node name="Spacer" type="Control" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
+[node name="Div" type="ColorRect" parent="SafeAreaMargin/RootVBox/TopFloatingRow/DwellerBadgeBtn/BadgeHBox"]
+custom_minimum_size = Vector2(2, 22)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+color = Color(0.28, 0.72, 0.42, 0.55)
+
+[node name="HapIcon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopFloatingRow/DwellerBadgeBtn/BadgeHBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("7_hap")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HappinessValue" type="Label" parent="SafeAreaMargin/RootVBox/TopFloatingRow/DwellerBadgeBtn/BadgeHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.45, 0.96, 0.58, 1)
+theme_override_font_sizes/font_size = 17
+text = "%84"
+
+[node name="LeftSpacer" type="Control" parent="SafeAreaMargin/RootVBox/TopFloatingRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="FpsBadge" type="PanelContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
+[node name="ResourceBarsBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopFloatingRow"]
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_fps")
+mouse_filter = 2
+theme_override_constants/separation = 10
 
-[node name="FpsValue" type="Label" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/FpsBadge"]
+[node name="EnergyPill" type="PanelContainer" parent="SafeAreaMargin/RootVBox/TopFloatingRow/ResourceBarsBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_res_pill")
+
+[node name="EnergyHBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopFloatingRow/ResourceBarsBox/EnergyPill"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="EnergyIcon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopFloatingRow/ResourceBarsBox/EnergyPill/EnergyHBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("2_energy")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="EnergyBarWrap" type="Control" parent="SafeAreaMargin/RootVBox/TopFloatingRow/ResourceBarsBox/EnergyPill/EnergyHBox"]
+custom_minimum_size = Vector2(130, 24)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="EnergyBar" type="ProgressBar" parent="SafeAreaMargin/RootVBox/TopFloatingRow/ResourceBarsBox/EnergyPill/EnergyHBox/EnergyBarWrap"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_bar_green")
+value = 85.0
+show_percentage = false
+
+[node name="EnergyNotch" type="ColorRect" parent="SafeAreaMargin/RootVBox/TopFloatingRow/ResourceBarsBox/EnergyPill/EnergyHBox/EnergyBarWrap"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.25
+anchor_right = 0.25
+anchor_bottom = 1.0
+offset_left = -1.5
+offset_top = -2.0
+offset_right = 1.5
+offset_bottom = 2.0
+mouse_filter = 2
+color = Color(0.98, 0.96, 0.85, 0.95)
+
+[node name="EnergyValue" type="Label" parent="SafeAreaMargin/RootVBox/TopFloatingRow/ResourceBarsBox/EnergyPill/EnergyHBox/EnergyBarWrap"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.96, 1, 0.96, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.04, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 12
+text = "85/100"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="FoodPill" type="PanelContainer" parent="SafeAreaMargin/RootVBox/TopFloatingRow/ResourceBarsBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_res_pill")
+
+[node name="FoodHBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopFloatingRow/ResourceBarsBox/FoodPill"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="FoodIcon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopFloatingRow/ResourceBarsBox/FoodPill/FoodHBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("4_food")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="FoodBarWrap" type="Control" parent="SafeAreaMargin/RootVBox/TopFloatingRow/ResourceBarsBox/FoodPill/FoodHBox"]
+custom_minimum_size = Vector2(130, 24)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="FoodBar" type="ProgressBar" parent="SafeAreaMargin/RootVBox/TopFloatingRow/ResourceBarsBox/FoodPill/FoodHBox/FoodBarWrap"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_bar_green")
+value = 82.0
+show_percentage = false
+
+[node name="FoodNotch" type="ColorRect" parent="SafeAreaMargin/RootVBox/TopFloatingRow/ResourceBarsBox/FoodPill/FoodHBox/FoodBarWrap"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.25
+anchor_right = 0.25
+anchor_bottom = 1.0
+offset_left = -1.5
+offset_top = -2.0
+offset_right = 1.5
+offset_bottom = 2.0
+mouse_filter = 2
+color = Color(0.98, 0.96, 0.85, 0.95)
+
+[node name="FoodValue" type="Label" parent="SafeAreaMargin/RootVBox/TopFloatingRow/ResourceBarsBox/FoodPill/FoodHBox/FoodBarWrap"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.96, 1, 0.96, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.04, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 12
+text = "34/40"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="WaterPill" type="PanelContainer" parent="SafeAreaMargin/RootVBox/TopFloatingRow/ResourceBarsBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_res_pill")
+
+[node name="WaterHBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopFloatingRow/ResourceBarsBox/WaterPill"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="WaterIcon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopFloatingRow/ResourceBarsBox/WaterPill/WaterHBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("3_water")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="WaterBarWrap" type="Control" parent="SafeAreaMargin/RootVBox/TopFloatingRow/ResourceBarsBox/WaterPill/WaterHBox"]
+custom_minimum_size = Vector2(130, 24)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="WaterBar" type="ProgressBar" parent="SafeAreaMargin/RootVBox/TopFloatingRow/ResourceBarsBox/WaterPill/WaterHBox/WaterBarWrap"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_bar_green")
+value = 82.0
+show_percentage = false
+
+[node name="WaterNotch" type="ColorRect" parent="SafeAreaMargin/RootVBox/TopFloatingRow/ResourceBarsBox/WaterPill/WaterHBox/WaterBarWrap"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.25
+anchor_right = 0.25
+anchor_bottom = 1.0
+offset_left = -1.5
+offset_top = -2.0
+offset_right = 1.5
+offset_bottom = 2.0
+mouse_filter = 2
+color = Color(0.98, 0.96, 0.85, 0.95)
+
+[node name="WaterValue" type="Label" parent="SafeAreaMargin/RootVBox/TopFloatingRow/ResourceBarsBox/WaterPill/WaterHBox/WaterBarWrap"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.96, 1, 0.96, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.04, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 12
+text = "34/40"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RightSpacer" type="Control" parent="SafeAreaMargin/RootVBox/TopFloatingRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="RightTopVBox" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/TopFloatingRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="CapsPill" type="PanelContainer" parent="SafeAreaMargin/RootVBox/TopFloatingRow/RightTopVBox"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_glass_pill")
+
+[node name="CapsHBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopFloatingRow/RightTopVBox/CapsPill"]
+layout_mode = 2
+theme_override_constants/separation = 7
+
+[node name="CapsIcon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopFloatingRow/RightTopVBox/CapsPill/CapsHBox"]
+texture_filter = 1
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("5_caps")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="CapsValue" type="Label" parent="SafeAreaMargin/RootVBox/TopFloatingRow/RightTopVBox/CapsPill/CapsHBox"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.38, 0.72, 0.45, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.96, 0.78, 0.42, 1)
+theme_override_font_sizes/font_size = 19
+text = "1200"
+
+[node name="FpsValue" type="Label" parent="SafeAreaMargin/RootVBox/TopFloatingRow/RightTopVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.86, 0.55, 0.78)
+theme_override_colors/font_outline_color = Color(0.03, 0.05, 0.04, 0.9)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 11
 text = "60 FPS"
+horizontal_alignment = 2
 
 [node name="OverlayBanners" type="VBoxContainer" parent="SafeAreaMargin/RootVBox"]
 layout_mode = 2
@@ -351,12 +549,12 @@ visible = false
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_toast")
+theme_override_styles/panel = SubResource("StyleBoxFlat_glass_pill")
 
 [node name="BuildModeLabel" type="Label" parent="SafeAreaMargin/RootVBox/OverlayBanners/BuildModeBanner"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.55, 0.85, 0.58, 1)
+theme_override_colors/font_color = Color(0.55, 0.96, 0.62, 1)
 theme_override_font_sizes/font_size = 13
 text = "İNŞA MODU"
 
@@ -371,179 +569,325 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_toast")
 [node name="ToastLabel" type="Label" parent="SafeAreaMargin/RootVBox/OverlayBanners/ToastPanel"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.949, 0.714, 0.427, 1)
+theme_override_colors/font_color = Color(0.96, 0.8, 0.48, 1)
 theme_override_font_sizes/font_size = 13
 text = "Bilgi"
 
-[node name="MiddleSpacer" type="Control" parent="SafeAreaMargin/RootVBox"]
+[node name="CenterArea" type="CenterContainer" parent="SafeAreaMargin/RootVBox"]
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="BottomDock" type="HBoxContainer" parent="SafeAreaMargin/RootVBox"]
+[node name="DwellerListPanel" type="PanelContainer" parent="SafeAreaMargin/RootVBox/CenterArea"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(460, 290)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_floating_panel")
+
+[node name="ListVBox" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/CenterArea/DwellerListPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ListHeader" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/CenterArea/DwellerListPanel/ListVBox"]
+layout_mode = 2
+
+[node name="ListTitle" type="Label" parent="SafeAreaMargin/RootVBox/CenterArea/DwellerListPanel/ListVBox/ListHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.45, 0.96, 0.58, 1)
+theme_override_font_sizes/font_size = 16
+text = "SIĞINAK SAKİNLERİ (Odaklanmak için dokun)"
+
+[node name="CloseListBtn" type="Button" parent="SafeAreaMargin/RootVBox/CenterArea/DwellerListPanel/ListVBox/ListHeader"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_action_close")
+icon = ExtResource("13_close")
+icon_alignment = 1
+
+[node name="ListScroll" type="ScrollContainer" parent="SafeAreaMargin/RootVBox/CenterArea/DwellerListPanel/ListVBox"]
+custom_minimum_size = Vector2(0, 220)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="DwellerListRows" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/CenterArea/DwellerListPanel/ListVBox/ListScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="TerminalMenuPanel" type="PanelContainer" parent="SafeAreaMargin/RootVBox/CenterArea"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(380, 220)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_floating_panel")
+
+[node name="TermVBox" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/CenterArea/TerminalMenuPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TermHeader" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/CenterArea/TerminalMenuPanel/TermVBox"]
+layout_mode = 2
+
+[node name="TermTitle" type="Label" parent="SafeAreaMargin/RootVBox/CenterArea/TerminalMenuPanel/TermVBox/TermHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.45, 0.96, 0.58, 1)
+theme_override_font_sizes/font_size = 16
+text = "SIĞINAK 07 TERMİNALİ"
+
+[node name="CloseTermBtn" type="Button" parent="SafeAreaMargin/RootVBox/CenterArea/TerminalMenuPanel/TermVBox/TermHeader"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_action_close")
+icon = ExtResource("13_close")
+icon_alignment = 1
+
+[node name="TermStatsLabel" type="Label" parent="SafeAreaMargin/RootVBox/CenterArea/TerminalMenuPanel/TermVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.94, 0.86, 1)
+theme_override_font_sizes/font_size = 13
+text = "Sakin: 4/6 • Mutluluk: %84 • Oda: 4 • Depo: 10"
+
+[node name="TermOpenDwellersBtn" type="Button" parent="SafeAreaMargin/RootVBox/CenterArea/TerminalMenuPanel/TermVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.98, 0.86, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_action_upg")
+text = "SAKİN LİSTESİNİ AÇ"
+icon = ExtResource("6_dwellers")
+
+[node name="TermToggleFpsBtn" type="Button" parent="SafeAreaMargin/RootVBox/CenterArea/TerminalMenuPanel/TermVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.98, 0.86, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_glass_pill")
+text = "FPS GÖSTERGESİ: AÇIK"
+
+[node name="BottomRow" type="HBoxContainer" parent="SafeAreaMargin/RootVBox"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 alignment = 2
 
-[node name="DwellerCardPanel" type="PanelContainer" parent="SafeAreaMargin/RootVBox/BottomDock"]
+[node name="BottomCenterHost" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+alignment = 1
+
+[node name="InspectorPanel" type="PanelContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost"]
 unique_name_in_owner = true
 visible = false
+custom_minimum_size = Vector2(560, 0)
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_styles/panel = SubResource("StyleBoxFlat_drawer")
+size_flags_horizontal = 4
+size_flags_vertical = 8
+theme_override_styles/panel = SubResource("StyleBoxFlat_floating_panel")
 
-[node name="DwellerCardHBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomDock/DwellerCardPanel"]
-layout_mode = 2
-theme_override_constants/separation = 14
-
-[node name="DwellerPortrait" type="TextureRect" parent="SafeAreaMargin/RootVBox/BottomDock/DwellerCardPanel/DwellerCardHBox"]
-unique_name_in_owner = true
-texture_filter = 1
-custom_minimum_size = Vector2(44, 72)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="DwellerInfoVBox" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/BottomDock/DwellerCardPanel/DwellerCardHBox"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 5
-
-[node name="DwellerNameLabel" type="Label" parent="SafeAreaMargin/RootVBox/BottomDock/DwellerCardPanel/DwellerCardHBox/DwellerInfoVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.949, 0.714, 0.427, 1)
-theme_override_font_sizes/font_size = 14
-text = "SAKİN ADI"
-
-[node name="DwellerVitalsLabel" type="Label" parent="SafeAreaMargin/RootVBox/BottomDock/DwellerCardPanel/DwellerCardHBox/DwellerInfoVBox"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.78, 0.81, 0.84, 1)
-theme_override_font_sizes/font_size = 11
-text = "CAN: 100/100 • MUTLULUK: %82 • RAD: %0"
-
-[node name="DwellerStatsBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomDock/DwellerCardPanel/DwellerCardHBox/DwellerInfoVBox"]
-unique_name_in_owner = true
+[node name="InspectorHBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/InspectorPanel"]
 layout_mode = 2
 theme_override_constants/separation = 10
 
-[node name="CloseDwellerButton" type="Button" parent="SafeAreaMargin/RootVBox/BottomDock/DwellerCardPanel/DwellerCardHBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(40, 44)
-layout_mode = 2
-size_flags_vertical = 4
-theme_override_font_sizes/font_size = 14
-text = "X"
-
-[node name="InspectorPanel" type="PanelContainer" parent="SafeAreaMargin/RootVBox/BottomDock"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_styles/panel = SubResource("StyleBoxFlat_drawer")
-
-[node name="InspectorHBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomDock/InspectorPanel"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="InspectorInfo" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/BottomDock/InspectorPanel/InspectorHBox"]
+[node name="InspectorInfo" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/InspectorPanel/InspectorHBox"]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 3
 
-[node name="InspectorTitle" type="Label" parent="SafeAreaMargin/RootVBox/BottomDock/InspectorPanel/InspectorHBox/InspectorInfo"]
+[node name="InspectorTitle" type="Label" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/InspectorPanel/InspectorHBox/InspectorInfo"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.949, 0.714, 0.427, 1)
-theme_override_font_sizes/font_size = 15
-text = "ODA ADI"
+theme_override_colors/font_color = Color(0.45, 0.96, 0.58, 1)
+theme_override_font_sizes/font_size = 16
+text = "GÜÇ JENERATÖRÜ — Lv.1"
 
-[node name="InspectorMeta" type="Label" parent="SafeAreaMargin/RootVBox/BottomDock/InspectorPanel/InspectorHBox/InspectorInfo"]
+[node name="InspectorStats" type="Label" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/InspectorPanel/InspectorHBox/InspectorInfo"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_colors/font_color = Color(0.68, 0.72, 0.76, 1)
-theme_override_font_sizes/font_size = 11
-text = "SEVİYE 1/3 • 1x"
-
-[node name="InspectorStats" type="Label" parent="SafeAreaMargin/RootVBox/BottomDock/InspectorPanel/InspectorHBox/InspectorInfo"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.84, 0.85, 0.84, 1)
+theme_override_colors/font_color = Color(0.86, 0.94, 0.88, 1)
 theme_override_font_sizes/font_size = 12
-text = "Üretim bilgisi"
+text = "+18 Enerji • 14s • Sakin: 2/2"
 
-[node name="RushButton" type="Button" parent="SafeAreaMargin/RootVBox/BottomDock/InspectorPanel/InspectorHBox"]
+[node name="RushButton" type="Button" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/InspectorPanel/InspectorHBox"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(156, 44)
+custom_minimum_size = Vector2(114, 46)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.98, 0.84, 0.56, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_action_rush")
-text = "HIZLANDIR (%25 RİSK)"
+text = "%25"
+icon = ExtResource("10_rush")
 
-[node name="UpgradeButton" type="Button" parent="SafeAreaMargin/RootVBox/BottomDock/InspectorPanel/InspectorHBox"]
+[node name="UpgradeButton" type="Button" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/InspectorPanel/InspectorHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(126, 44)
+custom_minimum_size = Vector2(112, 46)
 layout_mode = 2
 size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.82, 0.96, 0.84, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.82, 0.98, 0.86, 1)
+theme_override_font_sizes/font_size = 13
 theme_override_styles/normal = SubResource("StyleBoxFlat_action_upg")
-text = "YÜKSELT"
+text = "220"
+icon = ExtResource("11_upg")
 
-[node name="DemolishButton" type="Button" parent="SafeAreaMargin/RootVBox/BottomDock/InspectorPanel/InspectorHBox"]
+[node name="DemolishButton" type="Button" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/InspectorPanel/InspectorHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(106, 44)
+custom_minimum_size = Vector2(46, 46)
 layout_mode = 2
 size_flags_vertical = 4
-theme_override_colors/font_color = Color(0.95, 0.78, 0.76, 1)
-theme_override_font_sizes/font_size = 12
+tooltip_text = "Odayı Yık"
 theme_override_styles/normal = SubResource("StyleBoxFlat_action_del")
-text = "YIK"
+icon = ExtResource("12_trash")
+icon_alignment = 1
 
-[node name="CloseInspectorButton" type="Button" parent="SafeAreaMargin/RootVBox/BottomDock/InspectorPanel/InspectorHBox"]
+[node name="CloseInspectorButton" type="Button" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/InspectorPanel/InspectorHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(38, 44)
+custom_minimum_size = Vector2(42, 46)
 layout_mode = 2
 size_flags_vertical = 4
-theme_override_font_sizes/font_size = 14
-text = "X"
+theme_override_styles/normal = SubResource("StyleBoxFlat_action_close")
+icon = ExtResource("13_close")
+icon_alignment = 1
 
-[node name="BuildDrawer" type="PanelContainer" parent="SafeAreaMargin/RootVBox/BottomDock"]
+[node name="DwellerCardPanel" type="PanelContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(600, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+size_flags_vertical = 8
+theme_override_styles/panel = SubResource("StyleBoxFlat_floating_panel")
+
+[node name="DwellerCardHBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="DwellerPortrait" type="TextureRect" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardHBox"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(54, 88)
+layout_mode = 2
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DwellerLeftVBox" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardHBox"]
+custom_minimum_size = Vector2(215, 0)
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="DwellerNameLabel" type="Label" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardHBox/DwellerLeftVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.96, 0.58, 1)
+theme_override_font_sizes/font_size = 16
+text = "KAYA"
+
+[node name="DwellerTaskLabel" type="Label" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardHBox/DwellerLeftVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.9, 0.85, 1)
+theme_override_font_sizes/font_size = 12
+text = "Güç Jeneratörü"
+
+[node name="DwellerVitalsLabel" type="Label" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardHBox/DwellerLeftVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.78, 0.44, 1)
+theme_override_font_sizes/font_size = 12
+text = "CAN: 120/120  •  MUT: %84  •  RAD: %0"
+
+[node name="DwellerHintLabel" type="Label" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardHBox/DwellerLeftVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.72, 0.6, 0.9)
+theme_override_font_sizes/font_size = 11
+text = "Taşımak için basılı tutup sürükle"
+
+[node name="DwellerStatsBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardHBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_constants/separation = 8
+
+[node name="CloseDwellerButton" type="Button" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 44)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/normal = SubResource("StyleBoxFlat_action_close")
+icon = ExtResource("13_close")
+icon_alignment = 1
+
+[node name="BuildDrawer" type="PanelContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_styles/panel = SubResource("StyleBoxFlat_drawer")
+size_flags_vertical = 8
+theme_override_styles/panel = SubResource("StyleBoxFlat_floating_panel")
 
-[node name="BuildDrawerVBox" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/BottomDock/BuildDrawer"]
+[node name="BuildDrawerVBox" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/BuildDrawer"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
-[node name="DrawerTitle" type="Label" parent="SafeAreaMargin/RootVBox/BottomDock/BuildDrawer/BuildDrawerVBox"]
+[node name="DrawerHeader" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/BuildDrawer/BuildDrawerVBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.949, 0.714, 0.427, 1)
-theme_override_font_sizes/font_size = 12
-text = "ODA SEÇ (Kaya kazma bedeli derinliğe göre eklenir)"
 
-[node name="BuildCardsBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomDock/BuildDrawer/BuildDrawerVBox"]
+[node name="DrawerTitle" type="Label" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/BuildDrawer/BuildDrawerVBox/DrawerHeader"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.45, 0.96, 0.58, 1)
+theme_override_font_sizes/font_size = 13
+text = "İNŞA MENÜSÜ — Kurmak istediğin odayı seç (kazı bedeli derinliğe göre eklenir)"
+
+[node name="BuildCardsScroll" type="ScrollContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/BuildDrawer/BuildDrawerVBox"]
+custom_minimum_size = Vector2(0, 114)
+layout_mode = 2
+size_flags_horizontal = 3
+vertical_scroll_mode = 0
+
+[node name="BuildCardsBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/BuildDrawer/BuildDrawerVBox/BuildCardsScroll"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 88)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 8
 
-[node name="BuildToggleButton" type="Button" parent="SafeAreaMargin/RootVBox/BottomDock"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(146, 52)
+[node name="RightCornerButtons" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomRow"]
 layout_mode = 2
 size_flags_vertical = 8
-theme_override_colors/font_color = Color(0.949, 0.714, 0.427, 1)
-theme_override_font_sizes/font_size = 15
-theme_override_styles/normal = SubResource("StyleBoxFlat_build_btn")
-text = "İNŞA ET"
-icon = ExtResource("7_build")
+theme_override_constants/separation = 10
+
+[node name="BuildToggleButton" type="Button" parent="SafeAreaMargin/RootVBox/BottomRow/RightCornerButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(62, 62)
+layout_mode = 2
+tooltip_text = "İnşa Menüsü"
+theme_override_styles/normal = SubResource("StyleBoxFlat_icon_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_glass_pill_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_glass_pill_hover")
+icon = ExtResource("8_hammer")
+icon_alignment = 1
+expand_icon = true
+
+[node name="TerminalButton" type="Button" parent="SafeAreaMargin/RootVBox/BottomRow/RightCornerButtons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(62, 62)
+layout_mode = 2
+tooltip_text = "Sığınak Terminali"
+theme_override_styles/normal = SubResource("StyleBoxFlat_icon_btn")
+theme_override_styles/hover = SubResource("StyleBoxFlat_glass_pill_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_glass_pill_hover")
+icon = ExtResource("9_term")
+icon_alignment = 1
+expand_icon = true

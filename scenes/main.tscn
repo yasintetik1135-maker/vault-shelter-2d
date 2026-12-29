@@ -1,171 +1,99 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scripts/vault_camera.gd" id="2_camera"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="3_hud"]
-[ext_resource type="Texture2D" path="res://assets/svg/sky_wasteland.svg" id="4_sky"]
-[ext_resource type="Texture2D" path="res://assets/svg/surface_ground.svg" id="5_surface"]
-[ext_resource type="Texture2D" path="res://assets/svg/rock_strata.svg" id="6_rock"]
-[ext_resource type="Texture2D" path="res://assets/svg/steel_beam.svg" id="7_beam"]
-[ext_resource type="Texture2D" path="res://assets/svg/pipe_network.svg" id="8_pipes"]
-[ext_resource type="Texture2D" path="res://assets/svg/vault_entrance_room.svg" id="9_entrance"]
-[ext_resource type="Texture2D" path="res://assets/svg/vault_door.svg" id="10_door"]
-[ext_resource type="Texture2D" path="res://assets/svg/elevator_shaft.svg" id="11_shaft"]
-[ext_resource type="Texture2D" path="res://assets/svg/elevator_car.svg" id="12_car"]
-[ext_resource type="Texture2D" path="res://assets/svg/dweller_idle.svg" id="13_dweller"]
-[ext_resource type="Texture2D" path="res://assets/svg/light_radial.svg" id="14_light"]
+[ext_resource type="Script" path="res://scripts/vault_manager.gd" id="4_manager"]
+[ext_resource type="Texture2D" path="res://assets/sprites/sky_wasteland.png" id="5_sky"]
+[ext_resource type="Texture2D" path="res://assets/sprites/surface_ground.png" id="6_surface"]
+[ext_resource type="Texture2D" path="res://assets/sprites/bunker_hill.png" id="7_bunker"]
+[ext_resource type="Texture2D" path="res://assets/sprites/rock_strata.png" id="8_rock"]
+[ext_resource type="Texture2D" path="res://assets/sprites/rock_deep.png" id="9_rock_deep"]
+[ext_resource type="Texture2D" path="res://assets/sprites/light_radial.png" id="10_light"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main")
 
 [node name="WorldTint" type="CanvasModulate" parent="."]
-color = Color(0.84, 0.82, 0.8, 1)
+color = Color(0.64, 0.62, 0.6, 1)
 
 [node name="VaultWorld" type="Node2D" parent="."]
 
-[node name="SkyWasteland" type="Sprite2D" parent="VaultWorld"]
-position = Vector2(640, 210)
-scale = Vector2(1.45, 1.05)
-texture = ExtResource("4_sky")
+[node name="SkyCapBackdrop" type="Polygon2D" parent="VaultWorld"]
+color = Color(0.102, 0.11, 0.118, 1)
+polygon = PackedVector2Array(-3200, -1400, 4400, -1400, 4400, 140, -3200, 140)
 
-[node name="RockStrata" type="Sprite2D" parent="VaultWorld"]
+[node name="SkyWasteland" type="Sprite2D" parent="VaultWorld"]
+texture_filter = 1
 texture_repeat = 2
-position = Vector2(640, 1080)
-texture = ExtResource("6_rock")
+position = Vector2(640, 260)
+scale = Vector2(3, 3)
+texture = ExtResource("5_sky")
 region_enabled = true
-region_rect = Rect2(0, 0, 2560, 1280)
+region_rect = Rect2(0, 0, 2560, 120)
+
+[node name="RockUpper" type="Sprite2D" parent="VaultWorld"]
+texture_filter = 1
+texture_repeat = 2
+position = Vector2(640, 960)
+scale = Vector2(3, 3)
+texture = ExtResource("8_rock")
+region_enabled = true
+region_rect = Rect2(0, 0, 2560, 384)
+
+[node name="RockDeep" type="Sprite2D" parent="VaultWorld"]
+texture_filter = 1
+texture_repeat = 2
+position = Vector2(640, 2400)
+scale = Vector2(3, 3)
+texture = ExtResource("9_rock_deep")
+region_enabled = true
+region_rect = Rect2(0, 0, 2560, 640)
 
 [node name="SurfaceGround" type="Sprite2D" parent="VaultWorld"]
-position = Vector2(640, 390)
-scale = Vector2(1.45, 1)
-texture = ExtResource("5_surface")
-
-[node name="SubterraneanBeams" type="Node2D" parent="VaultWorld"]
-
-[node name="CeilingBeam" type="Sprite2D" parent="VaultWorld/SubterraneanBeams"]
+texture_filter = 1
 texture_repeat = 2
-position = Vector2(640, 486)
-texture = ExtResource("7_beam")
+position = Vector2(640, 448)
+scale = Vector2(3, 3)
+texture = ExtResource("6_surface")
 region_enabled = true
-region_rect = Rect2(0, 0, 1280, 32)
+region_rect = Rect2(0, 0, 2560, 48)
 
-[node name="Floor1Beam" type="Sprite2D" parent="VaultWorld/SubterraneanBeams"]
-texture_repeat = 2
-position = Vector2(640, 742)
-texture = ExtResource("7_beam")
-region_enabled = true
-region_rect = Rect2(0, 0, 1280, 32)
+[node name="BunkerHill" type="Sprite2D" parent="VaultWorld"]
+texture_filter = 1
+position = Vector2(340, 380)
+scale = Vector2(3, 3)
+texture = ExtResource("7_bunker")
 
-[node name="Floor2Beam" type="Sprite2D" parent="VaultWorld/SubterraneanBeams"]
-texture_repeat = 2
-position = Vector2(640, 982)
-texture = ExtResource("7_beam")
-region_enabled = true
-region_rect = Rect2(0, 0, 1280, 32)
-
-[node name="PipeClusterLeft" type="Sprite2D" parent="VaultWorld/SubterraneanBeams"]
-position = Vector2(170, 824)
-texture = ExtResource("8_pipes")
-
-[node name="PipeClusterRight" type="Sprite2D" parent="VaultWorld/SubterraneanBeams"]
-position = Vector2(1156, 616)
-texture = ExtResource("8_pipes")
-
-[node name="VaultEntranceRoom" type="Node2D" parent="VaultWorld"]
-position = Vector2(540, 616)
-
-[node name="RoomSprite" type="Sprite2D" parent="VaultWorld/VaultEntranceRoom"]
-texture = ExtResource("9_entrance")
-
-[node name="VaultBlastDoor" type="Sprite2D" parent="VaultWorld/VaultEntranceRoom"]
-position = Vector2(-178, 2)
-scale = Vector2(0.84, 0.84)
-texture = ExtResource("10_door")
-
-[node name="DwellerGuard" type="Sprite2D" parent="VaultWorld/VaultEntranceRoom"]
-position = Vector2(-24, 34)
-scale = Vector2(0.76, 0.76)
-texture = ExtResource("13_dweller")
-
-[node name="DwellerTech" type="Sprite2D" parent="VaultWorld/VaultEntranceRoom"]
-position = Vector2(126, 34)
-scale = Vector2(-0.76, 0.76)
-texture = ExtResource("13_dweller")
-
-[node name="ElevatorShaft" type="Node2D" parent="VaultWorld"]
-position = Vector2(930, 616)
-
-[node name="ShaftFloor0" type="Sprite2D" parent="VaultWorld/ElevatorShaft"]
-texture = ExtResource("11_shaft")
-
-[node name="ShaftFloor1" type="Sprite2D" parent="VaultWorld/ElevatorShaft"]
-position = Vector2(0, 240)
-texture = ExtResource("11_shaft")
-
-[node name="ShaftFloor2" type="Sprite2D" parent="VaultWorld/ElevatorShaft"]
-position = Vector2(0, 480)
-texture = ExtResource("11_shaft")
-
-[node name="ElevatorCar" type="Sprite2D" parent="VaultWorld/ElevatorShaft"]
-position = Vector2(0, 4)
-texture = ExtResource("12_car")
-
-[node name="ElevatorBeaconLight" type="PointLight2D" parent="VaultWorld/ElevatorShaft/ElevatorCar"]
-position = Vector2(0, -40)
-color = Color(0.98, 0.76, 0.25, 1)
+[node name="SurfaceHazeLight" type="PointLight2D" parent="VaultWorld"]
+position = Vector2(640, 240)
+color = Color(0.86, 0.76, 0.56, 1)
 energy = 0.65
-texture = ExtResource("14_light")
-texture_scale = 1.15
+texture = ExtResource("10_light")
+texture_scale = 14.0
 
-[node name="Lighting" type="Node2D" parent="VaultWorld"]
+[node name="VaultManager" type="Node2D" parent="VaultWorld"]
+script = ExtResource("4_manager")
 
-[node name="DoorWarmLight" type="PointLight2D" parent="VaultWorld/Lighting"]
-position = Vector2(362, 560)
-color = Color(1, 0.78, 0.42, 1)
-energy = 0.88
-texture = ExtResource("14_light")
-texture_scale = 2.1
-
-[node name="EntranceWarmLamp" type="PointLight2D" parent="VaultWorld/Lighting"]
-position = Vector2(540, 540)
-color = Color(1, 0.9, 0.64, 1)
-energy = 0.62
-texture = ExtResource("14_light")
-texture_scale = 1.9
-
-[node name="ConsoleCoolLight" type="PointLight2D" parent="VaultWorld/Lighting"]
-position = Vector2(730, 624)
-color = Color(0.28, 0.92, 0.88, 1)
-energy = 0.75
-texture = ExtResource("14_light")
-texture_scale = 1.45
-
-[node name="ShaftCoolLight" type="PointLight2D" parent="VaultWorld/Lighting"]
-position = Vector2(930, 860)
-color = Color(0.45, 0.78, 1, 1)
-energy = 0.55
-texture = ExtResource("14_light")
-texture_scale = 1.85
-
-[node name="WastelandDust" type="CPUParticles2D" parent="VaultWorld"]
+[node name="WastelandAsh" type="CPUParticles2D" parent="VaultWorld"]
 position = Vector2(640, 260)
-amount = 24
-lifetime = 7.0
-preprocess = 3.0
+amount = 36
+lifetime = 8.0
+preprocess = 4.0
 emission_shape = 3
-emission_rect_extents = Vector2(900, 140)
-direction = Vector2(1, 0.15)
-spread = 18.0
-gravity = Vector2(0, 0)
-initial_velocity_min = 12.0
-initial_velocity_max = 28.0
+emission_rect_extents = Vector2(1400, 180)
+direction = Vector2(1, 0.22)
+spread = 16.0
+gravity = Vector2(0, 4)
+initial_velocity_min = 10.0
+initial_velocity_max = 26.0
 scale_amount_min = 2.0
-scale_amount_max = 4.5
-color = Color(0.95, 0.85, 0.52, 0.35)
+scale_amount_max = 4.0
+color = Color(0.76, 0.72, 0.64, 0.32)
 
 [node name="VaultCamera" type="Camera2D" parent="."]
-position = Vector2(640, 610)
-zoom = Vector2(0.95, 0.95)
+position = Vector2(600, 620)
+zoom = Vector2(0.92, 0.92)
 script = ExtResource("2_camera")
 
 [node name="HUD" parent="." instance=ExtResource("3_hud")]

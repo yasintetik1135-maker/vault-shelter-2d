@@ -1,7 +1,14 @@
 extends CanvasLayer
 
-## Safe-area aware landscape HUD for Vault Shelter 2D (Phase 0).
-## Displays Energy, Water, Food, Caps/Scrap, Dwellers, and live FPS counter.
+## Safe-area aware dark-metal pixel HUD for Vault Shelter 2D (Phase 1).
+## Includes top resource/FPS bar, bottom-right "İNŞA ET" button + build drawer,
+## and bottom room inspector (Upgrade Lv 1->3 & Demolish).
+
+signal build_room_chosen(room_id: String)
+signal build_cancelled()
+signal upgrade_requested()
+signal demolish_requested()
+signal inspector_closed()
 
 @onready var _safe_margin: MarginContainer = $SafeAreaMargin
 @onready var _energy_bar: ProgressBar = %EnergyBar
@@ -14,17 +21,55 @@ extends CanvasLayer
 @onready var _dwellers_label: Label = %DwellersValue
 @onready var _fps_label: Label = %FpsValue
 
-var _fps_timer: float = 0.0
+@onready var _toast_panel: PanelContainer = %ToastPanel
+@onready var _toast_label: Label = %ToastLabel
 
-const BASE_MARGIN_H: int = 16
+@onready var _build_banner: PanelContainer = %BuildModeBanner
+@onready var _build_banner_label: Label = %BuildModeLabel
+@onready var _build_drawer: PanelContainer = %BuildDrawer
+@onready var _build_cards_box: HBoxContainer = %BuildCardsBox
+@onready var _build_toggle_btn: Button = %BuildToggleButton
+
+@onready var _inspector_panel: PanelContainer = %InspectorPanel
+@onready var _insp_title: Label = %InspectorTitle
+@onready var _insp_meta: Label = %InspectorMeta
+@onready var _insp_stats: Label = %InspectorStats
+@onready var _insp_upgrade_btn: Button = %UpgradeButton
+@onready var _insp_demolish_btn: Button = %DemolishButton
+@onready var _insp_close_btn: Button = %CloseInspectorButton
+
+var _fps_timer: float = 0.0
+var _toast_timer: float = 0.0
+var _vault_manager: VaultManager = null
+var _active_build_room: String = ""
+var _current_caps: int = 0
+
+const BASE_MARGIN_H: int = 14
 const BASE_MARGIN_V: int = 10
 
 
 func _ready() -> void:
 	_apply_safe_area_margins()
 	get_viewport().size_changed.connect(_apply_safe_area_margins)
-	update_resources(86, 100, 78, 100, 82, 100, 500, 3, 12)
+
+	_build_toggle_btn.pressed.connect(_on_build_toggle_pressed)
+	_insp_upgrade_btn.pressed.connect(func(): upgrade_requested.emit())
+	_insp_demolish_btn.pressed.connect(func(): demolish_requested.emit())
+	_insp_close_btn.pressed.connect(func():
+		_inspector_panel.visible = false
+		inspector_closed.emit()
+	)
+
+	_toast_panel.visible = false
+	_build_banner.visible = false
+	_build_drawer.visible = false
+	_inspector_panel.visible = false
 	_refresh_fps()
+
+
+func bind_vault_manager(manager: VaultManager) -> void:
+	_vault_manager = manager
+	_rebuild_drawer_cards()
 
 
 func _process(delta: float) -> void:
@@ -33,39 +78,173 @@ func _process(delta: float) -> void:
 		_fps_timer = 0.0
 		_refresh_fps()
 
+	if _toast_timer > 0.0:
+		_toast_timer -= delta
+		if _toast_timer <= 0.0:
+			_toast_panel.visible = false
 
-func update_resources(
-	energy: int, energy_max: int,
-	water: int, water_max: int,
-	food: int, food_max: int,
-	caps: int,
-	dwellers: int, dwellers_max: int
-) -> void:
-	_energy_bar.max_value = max(1, energy_max)
-	_energy_bar.value = clamp(energy, 0, energy_max)
-	_energy_label.text = "%d/%d" % [energy, energy_max]
 
-	_water_bar.max_value = max(1, water_max)
-	_water_bar.value = clamp(water, 0, water_max)
-	_water_label.text = "%d/%d" % [water, water_max]
+func update_state(state: Dictionary) -> void:
+	var e: int = int(state.get("energy", 0))
+	var e_max: int = max(1, int(state.get("energy_max", 100)))
+	var w: int = int(state.get("water", 0))
+	var w_max: int = max(1, int(state.get("water_max", 100)))
+	var f: int = int(state.get("food", 0))
+	var f_max: int = max(1, int(state.get("food_max", 100)))
+	_current_caps = int(state.get("caps", 0))
+	var dw: int = int(state.get("dwellers", 0))
+	var dw_max: int = max(1, int(state.get("dwellers_max", 6)))
 
-	_food_bar.max_value = max(1, food_max)
-	_food_bar.value = clamp(food, 0, food_max)
-	_food_label.text = "%d/%d" % [food, food_max]
+	_energy_bar.max_value = e_max
+	_energy_bar.value = clamp(e, 0, e_max)
+	_energy_label.text = "%d/%d" % [e, e_max]
 
-	_caps_label.text = str(caps)
-	_dwellers_label.text = "%d/%d" % [dwellers, dwellers_max]
+	_water_bar.max_value = w_max
+	_water_bar.value = clamp(w, 0, w_max)
+	_water_label.text = "%d/%d" % [w, w_max]
+
+	_food_bar.max_value = f_max
+	_food_bar.value = clamp(f, 0, f_max)
+	_food_label.text = "%d/%d" % [f, f_max]
+
+	_caps_label.text = str(_current_caps)
+	_dwellers_label.text = "%d/%d" % [dw, dw_max]
+
+	if _build_drawer.visible:
+		_rebuild_drawer_cards()
+
+
+func show_room_inspector(room: VaultRoom) -> void:
+	if room == null:
+		_inspector_panel.visible = false
+		return
+
+	_build_drawer.visible = false
+	_inspector_panel.visible = true
+
+	var rname: String = str(room.room_def.get("name", room.room_id))
+	_insp_title.text = rname.to_upper()
+	_insp_meta.text = "SEVİYE %d/%d  •  %dx GENİŞLİK  •  KAT %d" % [
+		room.level,
+		room.get_max_level(),
+		room.width_cells,
+		room.floor_idx + 1,
+	]
+	_insp_stats.text = room.get_stat_summary()
+
+	var upg_cost: int = room.get_upgrade_cost()
+	if upg_cost < 0:
+		_insp_upgrade_btn.text = "MAKS. SEVİYE"
+		_insp_upgrade_btn.disabled = true
+	else:
+		_insp_upgrade_btn.text = "YÜKSELT (%d)" % upg_cost
+		_insp_upgrade_btn.disabled = _current_caps < upg_cost
+
+	var can_demolish: bool = bool(room.room_def.get("destructible", true))
+	if not can_demolish:
+		_insp_demolish_btn.text = "YIKILAMAZ"
+		_insp_demolish_btn.disabled = true
+	else:
+		_insp_demolish_btn.text = "YIK (+%d)" % room.get_refund_caps()
+		_insp_demolish_btn.disabled = false
+
+
+func set_active_build_mode(room_id: String) -> void:
+	_active_build_room = room_id
+	if room_id.is_empty():
+		_build_banner.visible = false
+		_build_toggle_btn.text = "İNŞA ET"
+	else:
+		_build_drawer.visible = false
+		_inspector_panel.visible = false
+		var rname: String = room_id
+		if _vault_manager != null and _vault_manager.rooms_defs.has(room_id):
+			rname = str(_vault_manager.rooms_defs[room_id].get("name", room_id))
+		_build_banner_label.text = "İNŞA MODU: %s — Yeşil çerçeveli boş kayaya dokun" % rname
+		_build_banner.visible = true
+		_build_toggle_btn.text = "İPTAL"
+
+
+func show_toast(text: String) -> void:
+	_toast_label.text = text
+	_toast_panel.visible = true
+	_toast_timer = 2.8
+
+
+func _on_build_toggle_pressed() -> void:
+	if not _active_build_room.is_empty():
+		build_cancelled.emit()
+		return
+
+	_inspector_panel.visible = false
+	_build_drawer.visible = not _build_drawer.visible
+	if _build_drawer.visible:
+		_rebuild_drawer_cards()
+		_build_toggle_btn.text = "KAPAT"
+	else:
+		_build_toggle_btn.text = "İNŞA ET"
+
+
+func _rebuild_drawer_cards() -> void:
+	if _vault_manager == null or _build_cards_box == null:
+		return
+
+	for child in _build_cards_box.get_children():
+		child.queue_free()
+
+	for def in _vault_manager.get_buildable_room_defs():
+		var rid: String = str(def.get("id", ""))
+		var rname: String = str(def.get("name", rid))
+		var icon_path: String = str(def.get("art", {}).get("icon", ""))
+		var cost_info: Dictionary = _vault_manager.get_room_build_cost(rid, 0)
+		var base_cost: int = int(cost_info["room_cost"])
+
+		var btn := Button.new()
+		btn.custom_minimum_size = Vector2(158, 66)
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.text = "%s\n%d+ Hurda" % [rname, base_cost]
+		if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
+			btn.icon = load(icon_path)
+			btn.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
+			btn.expand_icon = false
+
+		var style_normal := StyleBoxFlat.new()
+		style_normal.bg_color = Color(0.11, 0.133, 0.172, 0.96)
+		style_normal.border_width_left = 2
+		style_normal.border_width_top = 2
+		style_normal.border_width_right = 2
+		style_normal.border_width_bottom = 2
+		style_normal.border_color = Color(0.32, 0.38, 0.46, 0.95)
+		style_normal.content_margin_left = 8
+		style_normal.content_margin_right = 8
+		style_normal.content_margin_top = 6
+		style_normal.content_margin_bottom = 6
+
+		var style_hover := style_normal.duplicate()
+		style_hover.bg_color = Color(0.165, 0.20, 0.25, 0.98)
+		style_hover.border_color = Color(0.949, 0.714, 0.427, 0.95)
+
+		btn.add_theme_stylebox_override("normal", style_normal)
+		btn.add_theme_stylebox_override("hover", style_hover)
+		btn.add_theme_stylebox_override("pressed", style_hover)
+		btn.add_theme_font_size_override("font_size", 12)
+		btn.add_theme_color_override("font_color", Color(0.88, 0.86, 0.82, 1.0))
+
+		btn.pressed.connect(func():
+			build_room_chosen.emit(rid)
+		)
+		_build_cards_box.add_child(btn)
 
 
 func _refresh_fps() -> void:
 	var fps: int = int(Engine.get_frames_per_second())
 	_fps_label.text = "%d FPS" % fps
 	if fps >= 55:
-		_fps_label.add_theme_color_override("font_color", Color(0.45, 0.95, 0.55, 1.0))
+		_fps_label.add_theme_color_override("font_color", Color(0.38, 0.72, 0.45, 1.0))
 	elif fps >= 35:
-		_fps_label.add_theme_color_override("font_color", Color(0.98, 0.80, 0.28, 1.0))
+		_fps_label.add_theme_color_override("font_color", Color(0.85, 0.62, 0.28, 1.0))
 	else:
-		_fps_label.add_theme_color_override("font_color", Color(0.98, 0.36, 0.36, 1.0))
+		_fps_label.add_theme_color_override("font_color", Color(0.82, 0.32, 0.28, 1.0))
 
 
 func _apply_safe_area_margins() -> void:

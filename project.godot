@@ -11,12 +11,12 @@ config_version=5
 [application]
 
 config/name="Vault Shelter 2D"
-config/description="2D landscape underground vault management and survival game (Phase 0)."
-config/version="0.1.0-phase0"
+config/description="Dark atmospheric pixel-art 2D landscape underground vault management and survival game (Phase 1)."
+config/version="0.2.0-phase1-pixel"
 run/main_scene="res://scenes/main.tscn"
 run/max_fps=60
 config/features=PackedStringArray("4.8", "GL Compatibility")
-config/icon="res://assets/svg/icon_app.svg"
+config/icon="res://assets/sprites/icon_app.png"
 
 [display]
 
@@ -35,6 +35,6 @@ pointing/emulate_touch_from_mouse=false
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-textures/canvas_textures/default_texture_filter=1
+textures/canvas_textures/default_texture_filter=0
 textures/vram_compression/import_etc2_astc=true
-environment/defaults/default_clear_color=Color(0.075, 0.06, 0.055, 1)
+environment/defaults/default_clear_color=Color(0.055, 0.043, 0.043, 1)

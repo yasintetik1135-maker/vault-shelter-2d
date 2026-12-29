@@ -1,13 +1,13 @@
 # Credits & Asset Licenses
 
-This project follows a **Zero-Budget, Single Art Style (2D Comic Cutaway Vault)** rule.
-All visual assets in Phase 0 are original SVG vector illustrations authored specifically for this repository under **CC0 1.0 Universal (Public Domain)** so they can be freely modified, bundled, and shipped without attribution conflicts.
+This project follows a **Zero-Budget, Single Art Style (Dark Atmospheric Pixel-Art)** rule inspired by *Sheltered* and *This War of Mine*.
+All visual sprites and animation sheets in `assets/sprites/` are deterministically generated via [`tools/generate_pixel_assets.py`](./tools/generate_pixel_assets.py) under **CC0 1.0 Universal (Public Domain)**.
 
-## Visual Assets (`assets/svg/`)
-- **Author:** Project Original (Generated & handcrafted SVG vector art)
+## Pixel-Art Sprites (`assets/sprites/`)
+- **Author:** Project Original (`tools/generate_pixel_assets.py`)
 - **License:** CC0 1.0 Universal
-- **Style:** 2D Comic Book / Stylized Cutaway Vault (ink outlines, multi-stop gradients, industrial rivets, layered geological strata)
-- **Inventory:** See [`assets_manifest.json`](./assets_manifest.json) for the complete file-by-file manifest.
+- **Rendering:** Crisp `NEAREST` texture filtering, Bayer dithering, low-saturation dark slate / rusted metal / earthen rock / warm tungsten palette.
+- **Inventory:** See [`assets_manifest.json`](./assets_manifest.json) for all 29 PNG sprites.
 
-## Third-Party CC0 Packs (Reserved for Future Phases)
-- *None added in Phase 0.* Any future audio or UI packs will be strictly CC0 (e.g., Kenney 2D / UI / Audio Packs) and logged here and in `assets_manifest.json`.
+## Third-Party CC0 Packs
+- *None added yet.* Any future audio packs will be strictly CC0 and documented here.

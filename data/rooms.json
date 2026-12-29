@@ -1,65 +1,84 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "1.1.0",
   "grid": {
-    "cell_width_px": 220,
-    "floor_height_px": 240,
-    "elevator_width_px": 140,
-    "max_merge_width": 3
+    "floors": 8,
+    "left_cols": 3,
+    "elevator_col": 3,
+    "right_cols": 3,
+    "pixel_scale": 3,
+    "cell_width_px": 240,
+    "floor_height_px": 168,
+    "elevator_width_px": 120,
+    "max_merge_width": 3,
+    "dig_base_cost_caps": 25,
+    "dig_depth_step_caps": 10
   },
   "rooms": [
     {
       "id": "vault_entrance",
       "name": "Sığınak Kapısı",
+      "short_desc": "Zırhlı giriş kapısı ve güvenlik terminali",
       "category": "core",
       "buildable": false,
       "destructible": false,
+      "mergeable": false,
       "width_cells": 2,
       "max_merge_cells": 2,
       "max_dwellers_per_cell": 1,
       "stat_affinity": "E",
       "base_cost_caps": 0,
+      "cost_increment_caps": 0,
       "power_consumption_per_min": 0.0,
       "production": null,
-      "storage_bonus": {},
+      "storage_bonus": { "population_cap": 6, "item_storage": 10 },
+      "light_color": "#f2b66d",
       "upgrades": [
         { "level": 1, "cost_caps": 0, "door_hp": 500 },
-        { "level": 2, "cost_caps": 500, "door_hp": 1200 },
-        { "level": 3, "cost_caps": 2000, "door_hp": 2500 }
+        { "level": 2, "cost_caps": 350, "door_hp": 1100 },
+        { "level": 3, "cost_caps": 800, "door_hp": 2200 }
       ],
       "art": {
-        "room_svg": "res://assets/svg/vault_entrance_room.svg",
-        "door_svg": "res://assets/svg/vault_door.svg"
+        "sprite": "res://assets/sprites/room_vault_entrance.png",
+        "icon": "res://assets/sprites/icon_app.png",
+        "frames": 1
       }
     },
     {
       "id": "elevator",
       "name": "Asansör Şaftı",
+      "short_desc": "Yeni katlara erişim sağlar",
       "category": "infrastructure",
       "buildable": true,
       "destructible": true,
+      "mergeable": false,
       "width_cells": 1,
       "max_merge_cells": 1,
       "max_dwellers_per_cell": 0,
       "stat_affinity": null,
-      "base_cost_caps": 150,
+      "base_cost_caps": 120,
       "cost_increment_caps": 25,
       "power_consumption_per_min": 0.5,
       "production": null,
       "storage_bonus": {},
+      "light_color": "#d9934c",
       "upgrades": [
-        { "level": 1, "cost_caps": 0, "travel_speed_px": 240 }
+        { "level": 1, "cost_caps": 0, "travel_speed_px": 220 }
       ],
       "art": {
-        "shaft_svg": "res://assets/svg/elevator_shaft.svg",
-        "car_svg": "res://assets/svg/elevator_car.svg"
+        "sprite": "res://assets/sprites/room_elevator_shaft.png",
+        "car_sprite": "res://assets/sprites/elevator_car.png",
+        "icon": "res://assets/sprites/icon_elevator.png",
+        "frames": 1
       }
     },
     {
       "id": "power_generator",
       "name": "Güç Jeneratörü",
+      "short_desc": "+Enerji üretir (2x/3x birleşebilir)",
       "category": "production",
       "buildable": true,
       "destructible": true,
+      "mergeable": true,
       "width_cells": 1,
       "max_merge_cells": 3,
       "max_dwellers_per_cell": 2,
@@ -72,132 +91,141 @@
         "base_amount": 18,
         "base_cycle_seconds": 60
       },
-      "storage_bonus": {
-        "energy": 100
-      },
+      "storage_bonus": { "energy": 60 },
+      "light_color": "#f2b66d",
       "upgrades": [
         { "level": 1, "cost_caps": 0, "output_multiplier": 1.0 },
-        { "level": 2, "cost_caps": 250, "output_multiplier": 1.35 },
-        { "level": 3, "cost_caps": 750, "output_multiplier": 1.8 }
+        { "level": 2, "cost_caps": 220, "output_multiplier": 1.4 },
+        { "level": 3, "cost_caps": 520, "output_multiplier": 1.9 }
       ],
       "art": {
-        "room_svg": "res://assets/svg/vault_entrance_room.svg"
+        "sprite": "res://assets/sprites/room_power_sheet.png",
+        "icon": "res://assets/sprites/icon_energy.png",
+        "frames": 4
       }
     },
     {
       "id": "water_treatment",
-      "name": "Su Arıtma Tesisi",
+      "name": "Su Arıtma",
+      "short_desc": "+Temiz su üretir (2x/3x birleşebilir)",
       "category": "production",
       "buildable": true,
       "destructible": true,
+      "mergeable": true,
       "width_cells": 1,
       "max_merge_cells": 3,
       "max_dwellers_per_cell": 2,
       "stat_affinity": "P",
-      "base_cost_caps": 120,
-      "cost_increment_caps": 30,
+      "base_cost_caps": 110,
+      "cost_increment_caps": 25,
       "power_consumption_per_min": 1.5,
       "production": {
         "resource": "water",
         "base_amount": 16,
         "base_cycle_seconds": 60
       },
-      "storage_bonus": {
-        "water": 100
-      },
+      "storage_bonus": { "water": 60 },
+      "light_color": "#7bb6c7",
       "upgrades": [
         { "level": 1, "cost_caps": 0, "output_multiplier": 1.0 },
-        { "level": 2, "cost_caps": 300, "output_multiplier": 1.35 },
-        { "level": 3, "cost_caps": 900, "output_multiplier": 1.8 }
+        { "level": 2, "cost_caps": 240, "output_multiplier": 1.4 },
+        { "level": 3, "cost_caps": 560, "output_multiplier": 1.9 }
       ],
       "art": {
-        "room_svg": "res://assets/svg/vault_entrance_room.svg"
+        "sprite": "res://assets/sprites/room_water_sheet.png",
+        "icon": "res://assets/sprites/icon_water.png",
+        "frames": 4
       }
     },
     {
-      "id": "diner",
-      "name": "Yemekhane",
+      "id": "hydroponics",
+      "name": "Hidroponik / Yemek",
+      "short_desc": "+Yemek üretir (2x/3x birleşebilir)",
       "category": "production",
       "buildable": true,
       "destructible": true,
+      "mergeable": true,
       "width_cells": 1,
       "max_merge_cells": 3,
       "max_dwellers_per_cell": 2,
       "stat_affinity": "A",
-      "base_cost_caps": 120,
-      "cost_increment_caps": 30,
+      "base_cost_caps": 110,
+      "cost_increment_caps": 25,
       "power_consumption_per_min": 1.5,
       "production": {
         "resource": "food",
         "base_amount": 16,
         "base_cycle_seconds": 60
       },
-      "storage_bonus": {
-        "food": 100
-      },
+      "storage_bonus": { "food": 60 },
+      "light_color": "#b87cb5",
       "upgrades": [
         { "level": 1, "cost_caps": 0, "output_multiplier": 1.0 },
-        { "level": 2, "cost_caps": 300, "output_multiplier": 1.35 },
-        { "level": 3, "cost_caps": 900, "output_multiplier": 1.8 }
+        { "level": 2, "cost_caps": 240, "output_multiplier": 1.4 },
+        { "level": 3, "cost_caps": 560, "output_multiplier": 1.9 }
       ],
       "art": {
-        "room_svg": "res://assets/svg/vault_entrance_room.svg"
+        "sprite": "res://assets/sprites/room_hydroponics_sheet.png",
+        "icon": "res://assets/sprites/icon_food.png",
+        "frames": 4
       }
     },
     {
       "id": "living_quarters",
       "name": "Yaşam Alanı",
+      "short_desc": "+Sakin kapasitesi (2x/3x birleşebilir)",
       "category": "population",
       "buildable": true,
       "destructible": true,
+      "mergeable": true,
       "width_cells": 1,
       "max_merge_cells": 3,
       "max_dwellers_per_cell": 2,
       "stat_affinity": "C",
       "base_cost_caps": 100,
-      "cost_increment_caps": 25,
+      "cost_increment_caps": 20,
       "power_consumption_per_min": 1.0,
       "production": null,
-      "storage_bonus": {
-        "population_cap": 8
-      },
+      "storage_bonus": { "population_cap": 6 },
+      "light_color": "#f2b66d",
       "upgrades": [
-        { "level": 1, "cost_caps": 0, "population_cap": 8 },
-        { "level": 2, "cost_caps": 300, "population_cap": 14 },
-        { "level": 3, "cost_caps": 900, "population_cap": 20 }
+        { "level": 1, "cost_caps": 0, "output_multiplier": 1.0 },
+        { "level": 2, "cost_caps": 220, "output_multiplier": 1.5 },
+        { "level": 3, "cost_caps": 500, "output_multiplier": 2.0 }
       ],
       "art": {
-        "room_svg": "res://assets/svg/vault_entrance_room.svg"
+        "sprite": "res://assets/sprites/room_living_sheet.png",
+        "icon": "res://assets/sprites/icon_dwellers.png",
+        "frames": 4
       }
     },
     {
-      "id": "medbay",
-      "name": "Revir",
-      "category": "medical",
+      "id": "storage",
+      "name": "Depo",
+      "short_desc": "+Eşya/erzak kapasitesi (2x/3x birleşebilir)",
+      "category": "storage",
       "buildable": true,
       "destructible": true,
+      "mergeable": true,
       "width_cells": 1,
       "max_merge_cells": 3,
-      "max_dwellers_per_cell": 2,
-      "stat_affinity": "I",
-      "base_cost_caps": 200,
-      "cost_increment_caps": 50,
-      "power_consumption_per_min": 2.0,
-      "production": {
-        "resource": "stimpak",
-        "base_amount": 1,
-        "base_cycle_seconds": 180
-      },
-      "storage_bonus": {
-        "stimpak": 10
-      },
+      "max_dwellers_per_cell": 1,
+      "stat_affinity": "E",
+      "base_cost_caps": 90,
+      "cost_increment_caps": 20,
+      "power_consumption_per_min": 0.5,
+      "production": null,
+      "storage_bonus": { "item_storage": 15 },
+      "light_color": "#d99b52",
       "upgrades": [
         { "level": 1, "cost_caps": 0, "output_multiplier": 1.0 },
-        { "level": 2, "cost_caps": 450, "output_multiplier": 1.5 },
-        { "level": 3, "cost_caps": 1200, "output_multiplier": 2.0 }
+        { "level": 2, "cost_caps": 200, "output_multiplier": 1.5 },
+        { "level": 3, "cost_caps": 460, "output_multiplier": 2.0 }
       ],
       "art": {
-        "room_svg": "res://assets/svg/vault_entrance_room.svg"
+        "sprite": "res://assets/sprites/room_storage_sheet.png",
+        "icon": "res://assets/sprites/icon_storage.png",
+        "frames": 4
       }
     }
   ]

@@ -1,4 +1,4 @@
-[gd_scene load_steps=19 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
 [ext_resource type="Texture2D" path="res://assets/sprites/icon_energy.png" id="2_energy"]
@@ -85,10 +85,22 @@ border_width_right = 2
 border_width_bottom = 3
 border_color = Color(0.949, 0.714, 0.427, 0.95)
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_action_upg"]
-content_margin_left = 12.0
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_action_rush"]
+content_margin_left = 10.0
 content_margin_top = 8.0
-content_margin_right = 12.0
+content_margin_right = 10.0
+content_margin_bottom = 8.0
+bg_color = Color(0.32, 0.21, 0.11, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.88, 0.58, 0.24, 0.95)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_action_upg"]
+content_margin_left = 10.0
+content_margin_top = 8.0
+content_margin_right = 10.0
 content_margin_bottom = 8.0
 bg_color = Color(0.18, 0.255, 0.176, 0.96)
 border_width_left = 2
@@ -98,9 +110,9 @@ border_width_bottom = 2
 border_color = Color(0.369, 0.639, 0.408, 0.95)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_action_del"]
-content_margin_left = 12.0
+content_margin_left = 10.0
 content_margin_top = 8.0
-content_margin_right = 12.0
+content_margin_right = 10.0
 content_margin_bottom = 8.0
 bg_color = Color(0.28, 0.13, 0.11, 0.96)
 border_width_left = 2
@@ -128,7 +140,7 @@ theme_override_constants/margin_bottom = 10
 [node name="RootVBox" type="VBoxContainer" parent="SafeAreaMargin"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="TopBarPanel" type="PanelContainer" parent="SafeAreaMargin/RootVBox"]
 layout_mode = 2
@@ -219,7 +231,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.612, 0.792, 0.831, 1)
 theme_override_font_sizes/font_size = 11
-text = "31/40"
+text = "34/40"
 horizontal_alignment = 2
 
 [node name="WaterBar" type="ProgressBar" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/WaterBlock/WaterVBox"]
@@ -228,7 +240,7 @@ custom_minimum_size = Vector2(98, 9)
 layout_mode = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_water_fill")
-value = 78.0
+value = 82.0
 show_percentage = false
 
 [node name="FoodBlock" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
@@ -261,7 +273,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_color = Color(0.518, 0.612, 0.455, 1)
 theme_override_font_sizes/font_size = 11
-text = "33/40"
+text = "34/40"
 horizontal_alignment = 2
 
 [node name="FoodBar" type="ProgressBar" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox/FoodBlock/FoodVBox"]
@@ -310,7 +322,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.78, 0.82, 0.86, 1)
 theme_override_font_sizes/font_size = 15
-text = "3/6"
+text = "4/6"
 
 [node name="Spacer" type="Control" parent="SafeAreaMargin/RootVBox/TopBarPanel/TopBarHBox"]
 layout_mode = 2
@@ -328,29 +340,16 @@ theme_override_colors/font_color = Color(0.38, 0.72, 0.45, 1)
 theme_override_font_sizes/font_size = 13
 text = "60 FPS"
 
-[node name="OverlayBanners" type="HBoxContainer" parent="SafeAreaMargin/RootVBox"]
+[node name="OverlayBanners" type="VBoxContainer" parent="SafeAreaMargin/RootVBox"]
 layout_mode = 2
 mouse_filter = 2
-alignment = 1
-
-[node name="ToastPanel" type="PanelContainer" parent="SafeAreaMargin/RootVBox/OverlayBanners"]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_toast")
-
-[node name="ToastLabel" type="Label" parent="SafeAreaMargin/RootVBox/OverlayBanners/ToastPanel"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.949, 0.714, 0.427, 1)
-theme_override_font_sizes/font_size = 13
-text = "Bilgi"
+theme_override_constants/separation = 4
 
 [node name="BuildModeBanner" type="PanelContainer" parent="SafeAreaMargin/RootVBox/OverlayBanners"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
+size_flags_horizontal = 4
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_toast")
 
@@ -360,6 +359,21 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.85, 0.58, 1)
 theme_override_font_sizes/font_size = 13
 text = "İNŞA MODU"
+
+[node name="ToastPanel" type="PanelContainer" parent="SafeAreaMargin/RootVBox/OverlayBanners"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_toast")
+
+[node name="ToastLabel" type="Label" parent="SafeAreaMargin/RootVBox/OverlayBanners/ToastPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.714, 0.427, 1)
+theme_override_font_sizes/font_size = 13
+text = "Bilgi"
 
 [node name="MiddleSpacer" type="Control" parent="SafeAreaMargin/RootVBox"]
 layout_mode = 2
@@ -372,6 +386,57 @@ mouse_filter = 2
 theme_override_constants/separation = 12
 alignment = 2
 
+[node name="DwellerCardPanel" type="PanelContainer" parent="SafeAreaMargin/RootVBox/BottomDock"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_drawer")
+
+[node name="DwellerCardHBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomDock/DwellerCardPanel"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="DwellerPortrait" type="TextureRect" parent="SafeAreaMargin/RootVBox/BottomDock/DwellerCardPanel/DwellerCardHBox"]
+unique_name_in_owner = true
+texture_filter = 1
+custom_minimum_size = Vector2(44, 72)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DwellerInfoVBox" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/BottomDock/DwellerCardPanel/DwellerCardHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+
+[node name="DwellerNameLabel" type="Label" parent="SafeAreaMargin/RootVBox/BottomDock/DwellerCardPanel/DwellerCardHBox/DwellerInfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.949, 0.714, 0.427, 1)
+theme_override_font_sizes/font_size = 14
+text = "SAKİN ADI"
+
+[node name="DwellerVitalsLabel" type="Label" parent="SafeAreaMargin/RootVBox/BottomDock/DwellerCardPanel/DwellerCardHBox/DwellerInfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.81, 0.84, 1)
+theme_override_font_sizes/font_size = 11
+text = "CAN: 100/100 • MUTLULUK: %82 • RAD: %0"
+
+[node name="DwellerStatsBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomDock/DwellerCardPanel/DwellerCardHBox/DwellerInfoVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="CloseDwellerButton" type="Button" parent="SafeAreaMargin/RootVBox/BottomDock/DwellerCardPanel/DwellerCardHBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 44)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 14
+text = "X"
+
 [node name="InspectorPanel" type="PanelContainer" parent="SafeAreaMargin/RootVBox/BottomDock"]
 unique_name_in_owner = true
 visible = false
@@ -381,7 +446,7 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_drawer")
 
 [node name="InspectorHBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomDock/InspectorPanel"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 10
 
 [node name="InspectorInfo" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/BottomDock/InspectorPanel/InspectorHBox"]
 layout_mode = 2
@@ -400,7 +465,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.72, 0.76, 1)
 theme_override_font_sizes/font_size = 11
-text = "SEVİYE 1/3 • 1x GENİŞLİK"
+text = "SEVİYE 1/3 • 1x"
 
 [node name="InspectorStats" type="Label" parent="SafeAreaMargin/RootVBox/BottomDock/InspectorPanel/InspectorHBox/InspectorInfo"]
 unique_name_in_owner = true
@@ -409,29 +474,40 @@ theme_override_colors/font_color = Color(0.84, 0.85, 0.84, 1)
 theme_override_font_sizes/font_size = 12
 text = "Üretim bilgisi"
 
+[node name="RushButton" type="Button" parent="SafeAreaMargin/RootVBox/BottomDock/InspectorPanel/InspectorHBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(156, 44)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.98, 0.84, 0.56, 1)
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_action_rush")
+text = "HIZLANDIR (%25 RİSK)"
+
 [node name="UpgradeButton" type="Button" parent="SafeAreaMargin/RootVBox/BottomDock/InspectorPanel/InspectorHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(138, 44)
+custom_minimum_size = Vector2(126, 44)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.82, 0.96, 0.84, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 theme_override_styles/normal = SubResource("StyleBoxFlat_action_upg")
 text = "YÜKSELT"
 
 [node name="DemolishButton" type="Button" parent="SafeAreaMargin/RootVBox/BottomDock/InspectorPanel/InspectorHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(116, 44)
+custom_minimum_size = Vector2(106, 44)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_colors/font_color = Color(0.95, 0.78, 0.76, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 12
 theme_override_styles/normal = SubResource("StyleBoxFlat_action_del")
 text = "YIK"
 
 [node name="CloseInspectorButton" type="Button" parent="SafeAreaMargin/RootVBox/BottomDock/InspectorPanel/InspectorHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(40, 44)
+custom_minimum_size = Vector2(38, 44)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_font_sizes/font_size = 14

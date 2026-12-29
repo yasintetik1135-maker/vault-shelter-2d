@@ -1,12 +1,16 @@
 extends Camera2D
 
-## 2D Vault Cutaway Camera (Phase 1)
-## Supports 1-finger drag (pan), 2-finger pinch-to-zoom, mouse/wheel controls,
-## and clean tap detection (ignores drags > 15 px or multi-touch pinches).
+## 2D Vault Cutaway Camera (Phase 2)
+## Supports 1-finger pan, 2-finger pinch-to-zoom, 15px tap filter,
+## and smart 0.25s hold-to-drag for Dwellers (locks pan cleanly without conflict).
 
 signal world_tapped(world_pos: Vector2)
+signal dweller_drag_started(dweller: Node2D, world_pos: Vector2)
+signal dweller_drag_moved(world_pos: Vector2)
+signal dweller_drag_ended(world_pos: Vector2)
 
 const TAP_DRAG_THRESHOLD_PX: float = 15.0
+const HOLD_DRAG_SECONDS: float = 0.25
 
 @export var min_zoom: float = 0.50
 @export var max_zoom: float = 2.00
@@ -15,17 +19,24 @@ const TAP_DRAG_THRESHOLD_PX: float = 15.0
 @export var wheel_zoom_step: float = 0.14
 @export var world_bounds: Rect2 = Rect2(-420.0, 20.0, 2120.0, 1980.0)
 
+var dweller_hit_test: Callable = Callable()
+
 var _touch_points: Dictionary = {}
 var _prev_pinch_distance: float = 0.0
 var _is_mouse_dragging: bool = false
 var _target_position: Vector2 = Vector2.ZERO
-var _target_zoom: float = 0.95
+var _target_zoom: float = 0.92
 
 var _tap_start_pos: Vector2 = Vector2.ZERO
 var _tap_max_dist: float = 0.0
 var _tap_invalidated: bool = false
 var _mouse_start_pos: Vector2 = Vector2.ZERO
 var _mouse_max_dist: float = 0.0
+
+var _hold_candidate: Node2D = null
+var _hold_elapsed: float = 0.0
+var _hold_screen_pos: Vector2 = Vector2.ZERO
+var _is_dragging_dweller: bool = false
 
 
 func _ready() -> void:
@@ -48,6 +59,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	# Check 0.25s hold threshold to lock camera pan and start Dweller drag
+	if _hold_candidate != null and not _is_dragging_dweller:
+		_hold_elapsed += delta
+		if _hold_elapsed >= HOLD_DRAG_SECONDS:
+			_is_dragging_dweller = true
+			_is_mouse_dragging = false
+			_tap_invalidated = true
+			dweller_drag_started.emit(_hold_candidate, _screen_to_world(_hold_screen_pos))
+
 	var zoom_weight: float = 1.0 - exp(-zoom_smoothness * delta)
 	var pan_weight: float = 1.0 - exp(-pan_smoothness * delta)
 
@@ -58,6 +78,20 @@ func _process(delta: float) -> void:
 	global_position = global_position.lerp(_target_position, pan_weight)
 
 
+func _try_pick_dweller(screen_pos: Vector2) -> Node2D:
+	if not dweller_hit_test.is_valid():
+		return null
+	var res: Variant = dweller_hit_test.call(_screen_to_world(screen_pos))
+	if res is Node2D:
+		return res
+	return null
+
+
+func _cancel_hold() -> void:
+	_hold_candidate = null
+	_hold_elapsed = 0.0
+
+
 func _handle_screen_touch(event: InputEventScreenTouch) -> void:
 	if event.pressed:
 		_touch_points[event.index] = event.position
@@ -65,8 +99,15 @@ func _handle_screen_touch(event: InputEventScreenTouch) -> void:
 			_tap_start_pos = event.position
 			_tap_max_dist = 0.0
 			_tap_invalidated = false
+			_hold_screen_pos = event.position
+			_hold_elapsed = 0.0
+			_hold_candidate = _try_pick_dweller(event.position)
 		else:
 			_tap_invalidated = true
+			if _is_dragging_dweller:
+				_is_dragging_dweller = false
+				dweller_drag_ended.emit(Vector2(-99999.0, -99999.0))
+			_cancel_hold()
 			if _touch_points.size() == 2:
 				_prev_pinch_distance = _get_pinch_distance()
 	else:
@@ -74,23 +115,36 @@ func _handle_screen_touch(event: InputEventScreenTouch) -> void:
 		if _touch_points.size() < 2:
 			_prev_pinch_distance = 0.0
 		if _touch_points.is_empty():
-			if not _tap_invalidated and _tap_max_dist <= TAP_DRAG_THRESHOLD_PX:
-				var world_pos: Vector2 = _screen_to_world(event.position)
-				world_tapped.emit(world_pos)
+			if _is_dragging_dweller:
+				_is_dragging_dweller = false
+				_cancel_hold()
+				dweller_drag_ended.emit(_screen_to_world(event.position))
+			else:
+				_cancel_hold()
+				if not _tap_invalidated and _tap_max_dist <= TAP_DRAG_THRESHOLD_PX:
+					world_tapped.emit(_screen_to_world(event.position))
 
 
 func _handle_screen_drag(event: InputEventScreenDrag) -> void:
 	_touch_points[event.index] = event.position
 
+	if _is_dragging_dweller:
+		_hold_screen_pos = event.position
+		dweller_drag_moved.emit(_screen_to_world(event.position))
+		return
+
 	if _touch_points.size() == 1:
 		var dist: float = event.position.distance_to(_tap_start_pos)
 		_tap_max_dist = maxf(_tap_max_dist, dist)
+		_hold_screen_pos = event.position
 		if _tap_max_dist > TAP_DRAG_THRESHOLD_PX:
 			_tap_invalidated = true
+			_cancel_hold()
 		_target_position -= event.relative / _target_zoom
 		_clamp_target_position()
 	elif _touch_points.size() >= 2:
 		_tap_invalidated = true
+		_cancel_hold()
 		var new_dist: float = _get_pinch_distance()
 		if _prev_pinch_distance > 8.0 and new_dist > 8.0:
 			var pinch_ratio: float = new_dist / _prev_pinch_distance
@@ -105,11 +159,19 @@ func _handle_mouse_button(event: InputEventMouseButton) -> void:
 			_is_mouse_dragging = true
 			_mouse_start_pos = event.position
 			_mouse_max_dist = 0.0
+			_hold_screen_pos = event.position
+			_hold_elapsed = 0.0
+			_hold_candidate = _try_pick_dweller(event.position)
 		else:
 			_is_mouse_dragging = false
-			if _mouse_max_dist <= TAP_DRAG_THRESHOLD_PX:
-				var world_pos: Vector2 = _screen_to_world(event.position)
-				world_tapped.emit(world_pos)
+			if _is_dragging_dweller:
+				_is_dragging_dweller = false
+				_cancel_hold()
+				dweller_drag_ended.emit(_screen_to_world(event.position))
+			else:
+				_cancel_hold()
+				if _mouse_max_dist <= TAP_DRAG_THRESHOLD_PX:
+					world_tapped.emit(_screen_to_world(event.position))
 	elif event.button_index == MOUSE_BUTTON_MIDDLE:
 		_is_mouse_dragging = event.pressed
 	elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
@@ -119,8 +181,16 @@ func _handle_mouse_button(event: InputEventMouseButton) -> void:
 
 
 func _handle_mouse_motion(event: InputEventMouseMotion) -> void:
+	if _is_dragging_dweller:
+		_hold_screen_pos = event.position
+		dweller_drag_moved.emit(_screen_to_world(event.position))
+		return
+
 	if _is_mouse_dragging:
 		_mouse_max_dist = maxf(_mouse_max_dist, event.position.distance_to(_mouse_start_pos))
+		_hold_screen_pos = event.position
+		if _mouse_max_dist > TAP_DRAG_THRESHOLD_PX:
+			_cancel_hold()
 		_target_position -= event.relative / _target_zoom
 		_clamp_target_position()
 

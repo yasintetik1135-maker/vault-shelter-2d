@@ -826,6 +826,8 @@ def gen_dweller_sheets() -> None:
         ("dweller_sheet_0.png", (52, 38, 28, 255), C_OLIVE_1, C_OLIVE_0, C_TUNG_1),
         ("dweller_sheet_1.png", (32, 30, 34, 255), C_SLATE_3, C_SLATE_2, C_RUST_2),
         ("dweller_sheet_2.png", (98, 62, 38, 255), C_RUST_1, C_RUST_0, C_SLATE_4),
+        ("dweller_sheet_3.png", (76, 68, 62, 255), C_WATER_1, C_WATER_0, C_TUNG_2),
+        ("dweller_sheet_4.png", (26, 22, 20, 255), (86, 74, 58, 255), (56, 48, 38, 255), C_OLIVE_2),
     ]
     fw, fh = 16, 28
     for fname, hair, suit, suit_d, trim in variants:
@@ -878,6 +880,47 @@ def gen_dweller_sheets() -> None:
             c.set_px(ox + 10, hy + 3, C_OUTLINE)
 
         c.save_png(OUT_DIR / fname)
+
+
+def gen_phase2_fx() -> None:
+    """4-frame 24x28 pixel-art fire & smoke sprite sheet (96x28) + 24x24 collect badge frame."""
+    fw, fh = 24, 28
+    fire = Canvas(fw * 4, fh)
+    c_smoke0 = (42, 40, 42, 165)
+    c_smoke1 = (64, 60, 62, 120)
+    c_flame_out = (176, 56, 36, 255)
+    c_flame_mid = (224, 118, 48, 255)
+    c_flame_in = (248, 198, 96, 255)
+    for f in range(4):
+        ox = f * fw
+        # Rising dark smoke puffs
+        sy = 4 - (f % 2)
+        sx = 10 + (1 if f in (1, 2) else -1)
+        fire.circle(ox + sx, sy + 2, 4, c_smoke1)
+        fire.circle(ox + 13 - (f % 2), sy + 6, 4, c_smoke0)
+        # Outer red-orange flame tongues
+        h_var = (f % 2) * 2
+        fire.rect(ox + 6, 15 - h_var, 12, 11 + h_var, c_flame_out)
+        fire.rect(ox + 8, 11 + (f % 3), 8, 6, c_flame_out)
+        fire.rect(ox + 10 + (1 if f % 2 == 0 else -1), 8 + (f % 2), 4, 4, c_flame_out)
+        # Mid amber core
+        fire.rect(ox + 8, 16 - (f % 2), 8, 9 + (f % 2), c_flame_mid)
+        fire.rect(ox + 10, 12 + (f % 2), 4, 5, c_flame_mid)
+        # Hot bright tungsten core
+        fire.rect(ox + 10, 19, 4, 6, c_flame_in)
+        fire.set_px(ox + 11 + (f % 2), 17, c_flame_in)
+        # Ember sparks
+        fire.set_px(ox + 5 + f * 4, 7 + (f % 2) * 2, c_flame_in)
+        fire.set_px(ox + 18 - f * 3, 10 - (f % 2) * 2, c_flame_mid)
+    fire.save_png(OUT_DIR / "fx_fire_sheet.png")
+
+    # 24x24 glowing pixel collect badge frame
+    badge = Canvas(24, 24)
+    badge.rect(2, 2, 20, 20, (18, 24, 30, 235))
+    badge.border(1, 1, 22, 22, C_OUTLINE)
+    badge.border(2, 2, 20, 20, C_TUNG_2)
+    badge.border(3, 3, 18, 18, C_TUNG_0)
+    badge.save_png(OUT_DIR / "ui_collect_badge.png")
 
 
 def gen_light_textures() -> None:
@@ -1012,6 +1055,7 @@ def main() -> int:
     gen_room_storage()
     gen_upgrade_overlays()
     gen_dweller_sheets()
+    gen_phase2_fx()
     gen_light_textures()
     gen_hud_icons()
 

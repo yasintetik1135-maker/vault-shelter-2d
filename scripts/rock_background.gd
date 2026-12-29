@@ -3,12 +3,12 @@ class_name RockBackground
 
 ## Deterministic multi-variation subterranean rock background.
 ## Leaves Floor 0 left of the Vault Blast Door (x < 100, y < 648) open to the wasteland surface road.
+## Uses organic staggered rock strata transitions and smooth gradual depth darkening (no straight seam).
 
 const TILE_SIZE: float = 384.0  # 128px native * 3x pixel scale
 const VAULT_DOOR_X: float = 100.0
 const HILL_TOP_Y: float = 468.0
 const ROAD_BASE_Y: float = 648.0
-const DEEP_SPLIT_Y: float = 1056.0
 
 const MIN_X: float = -2972.0
 const MAX_X: float = 4324.0
@@ -44,18 +44,33 @@ func _draw() -> void:
 		var src_h: float = (strip_h / TILE_SIZE) * 128.0
 		draw_texture_rect_region(tex, Rect2(x, HILL_TOP_Y, TILE_SIZE, strip_h), Rect2(0.0, 0.0, 128.0, src_h))
 
-	# 2. Full-width subterranean rock below ROAD_BASE_Y (Floors 1..7 + deep bedrock)
+	# 2. Full-width subterranean rock below ROAD_BASE_Y with organic jagged upper->deep strata blend
 	var cols_full: int = int(ceil((MAX_X - MIN_X) / TILE_SIZE))
 	var rows_full: int = int(ceil((MAX_Y - ROAD_BASE_Y) / TILE_SIZE))
 	for ry in range(rows_full):
 		var y: float = ROAD_BASE_Y + float(ry) * TILE_SIZE
-		var is_deep: bool = y >= DEEP_SPLIT_Y
 		for cx in range(cols_full):
 			var x: float = MIN_X + float(cx) * TILE_SIZE
 			var v: int = _tile_variant(cx, ry + 1)
-			var tex: Texture2D = _deep_tiles[v] if is_deep else _upper_tiles[v]
+			# Staggered transition: row 0 is upper, row 1 mixes upper/deep organically, row 2+ is deep
+			var use_deep: bool = ry >= 2 or (ry == 1 and ((cx * 3 + v) % 2 == 0))
+			var tex: Texture2D = _deep_tiles[v] if use_deep else _upper_tiles[v]
 			draw_texture_rect(tex, Rect2(x, y, TILE_SIZE, TILE_SIZE), false)
 
-	# 3. Subtle depth darkening veil as player scrolls deeper underground
-	draw_rect(Rect2(MIN_X, DEEP_SPLIT_Y, MAX_X - MIN_X, 768.0), Color(0.04, 0.03, 0.03, 0.16), true)
-	draw_rect(Rect2(MIN_X, DEEP_SPLIT_Y + 768.0, MAX_X - MIN_X, MAX_Y - (DEEP_SPLIT_Y + 768.0)), Color(0.03, 0.02, 0.02, 0.34), true)
+			# Soft jagged rock-edge overlap on the transition row to break up any straight horizontal seam
+			if ry == 1 and use_deep:
+				for seg in range(4):
+					var sx: float = x + float(seg) * 96.0
+					var jag_h: float = 18.0 + float((cx + seg * 7) % 4) * 12.0
+					draw_rect(Rect2(sx, y - jag_h * 0.5, 96.0, jag_h), Color(0.08, 0.06, 0.06, 0.28), true)
+
+	# 3. Smooth multi-band gradual depth darkening (16 thin bands -> completely seamless gradient)
+	var grad_start: float = ROAD_BASE_Y + 120.0
+	var grad_end: float = MAX_Y
+	var bands: int = 16
+	var band_h: float = (grad_end - grad_start) / float(bands)
+	for b in range(bands):
+		var t: float = float(b) / float(bands - 1)
+		var alpha: float = clampf(t * t * 0.42, 0.0, 0.44)
+		if alpha > 0.005:
+			draw_rect(Rect2(MIN_X, grad_start + float(b) * band_h, MAX_X - MIN_X, band_h + 1.0), Color(0.03, 0.025, 0.025, alpha), true)

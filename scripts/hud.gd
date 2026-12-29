@@ -1,12 +1,13 @@
 extends CanvasLayer
 
-## Safe-area aware dark-metal pixel HUD for Vault Shelter 2D (Phase 1).
-## Includes top resource/FPS bar, bottom-right "İNŞA ET" button + build drawer,
-## and bottom room inspector (Upgrade Lv 1->3 & Demolish).
+## Safe-area aware dark-metal pixel HUD for Vault Shelter 2D (Phase 2).
+## Includes top resource/FPS bar, vertical stacked banners, bottom-right "İNŞA ET" + build drawer,
+## Room Inspector (Upgrade, Rush, Demolish), and compact Dweller Card (5 stats + vitals).
 
 signal build_room_chosen(room_id: String)
 signal build_cancelled()
 signal upgrade_requested()
+signal rush_requested()
 signal demolish_requested()
 signal inspector_closed()
 
@@ -23,9 +24,9 @@ signal inspector_closed()
 
 @onready var _toast_panel: PanelContainer = %ToastPanel
 @onready var _toast_label: Label = %ToastLabel
-
 @onready var _build_banner: PanelContainer = %BuildModeBanner
 @onready var _build_banner_label: Label = %BuildModeLabel
+
 @onready var _build_drawer: PanelContainer = %BuildDrawer
 @onready var _build_cards_box: HBoxContainer = %BuildCardsBox
 @onready var _build_toggle_btn: Button = %BuildToggleButton
@@ -34,9 +35,17 @@ signal inspector_closed()
 @onready var _insp_title: Label = %InspectorTitle
 @onready var _insp_meta: Label = %InspectorMeta
 @onready var _insp_stats: Label = %InspectorStats
+@onready var _insp_rush_btn: Button = %RushButton
 @onready var _insp_upgrade_btn: Button = %UpgradeButton
 @onready var _insp_demolish_btn: Button = %DemolishButton
 @onready var _insp_close_btn: Button = %CloseInspectorButton
+
+@onready var _dweller_panel: PanelContainer = %DwellerCardPanel
+@onready var _dw_portrait: TextureRect = %DwellerPortrait
+@onready var _dw_name_lbl: Label = %DwellerNameLabel
+@onready var _dw_vitals_lbl: Label = %DwellerVitalsLabel
+@onready var _dw_stats_box: HBoxContainer = %DwellerStatsBox
+@onready var _dw_close_btn: Button = %CloseDwellerButton
 
 var _fps_timer: float = 0.0
 var _toast_timer: float = 0.0
@@ -53,10 +62,15 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_apply_safe_area_margins)
 
 	_build_toggle_btn.pressed.connect(_on_build_toggle_pressed)
+	_insp_rush_btn.pressed.connect(func(): rush_requested.emit())
 	_insp_upgrade_btn.pressed.connect(func(): upgrade_requested.emit())
 	_insp_demolish_btn.pressed.connect(func(): demolish_requested.emit())
 	_insp_close_btn.pressed.connect(func():
 		_inspector_panel.visible = false
+		inspector_closed.emit()
+	)
+	_dw_close_btn.pressed.connect(func():
+		_dweller_panel.visible = false
 		inspector_closed.emit()
 	)
 
@@ -64,6 +78,7 @@ func _ready() -> void:
 	_build_banner.visible = false
 	_build_drawer.visible = false
 	_inspector_panel.visible = false
+	_dweller_panel.visible = false
 	_refresh_fps()
 
 
@@ -120,17 +135,33 @@ func show_room_inspector(room: VaultRoom) -> void:
 		return
 
 	_build_drawer.visible = false
+	_dweller_panel.visible = false
 	_inspector_panel.visible = true
 
 	var rname: String = str(room.room_def.get("name", room.room_id))
+	var occ_count: int = _vault_manager.get_room_occupants(room).size() if _vault_manager != null else 0
+	var max_occ: int = room.get_max_dwellers()
+	var occ_txt: String = "  •  SAKİN: %d/%d" % [occ_count, max_occ] if max_occ > 0 else ""
+
 	_insp_title.text = rname.to_upper()
-	_insp_meta.text = "SEVİYE %d/%d  •  %dx GENİŞLİK  •  KAT %d" % [
+	_insp_meta.text = "SEVİYE %d/%d  •  %dx  •  KAT %d%s" % [
 		room.level,
 		room.get_max_level(),
 		room.width_cells,
 		room.floor_idx + 1,
+		occ_txt,
 	]
 	_insp_stats.text = room.get_stat_summary()
+
+	# Rush button for production rooms
+	if room.is_production_room():
+		_insp_rush_btn.visible = true
+		var risk: int = _vault_manager.get_room_rush_risk(room) if _vault_manager != null else 25
+		var active_workers: int = _vault_manager.get_room_active_workers(room).size() if _vault_manager != null else 0
+		_insp_rush_btn.text = "HIZLANDIR (%%%d RİSK)" % risk
+		_insp_rush_btn.disabled = room.fire_active or (not room.is_powered) or active_workers <= 0
+	else:
+		_insp_rush_btn.visible = false
 
 	var upg_cost: int = room.get_upgrade_cost()
 	if upg_cost < 0:
@@ -152,8 +183,77 @@ func show_room_inspector(room: VaultRoom) -> void:
 		_insp_demolish_btn.disabled = false
 
 
+func show_dweller_card(dweller: PixelDweller) -> void:
+	if dweller == null:
+		_dweller_panel.visible = false
+		return
+
+	_build_drawer.visible = false
+	_inspector_panel.visible = false
+	_dweller_panel.visible = true
+
+	# Portrait cropped to Frame 0 of dweller's sprite sheet
+	var sheet: Texture2D = load("res://assets/sprites/dweller_sheet_%d.png" % dweller.variant_index)
+	if sheet != null:
+		var atlas := AtlasTexture.new()
+		atlas.atlas = sheet
+		atlas.region = Rect2(0.0, 0.0, 16.0, 28.0)
+		_dw_portrait.texture = atlas
+
+	_dw_name_lbl.text = "%s  •  %s" % [dweller.dweller_name.to_upper(), dweller.get_task_label()]
+	_dw_vitals_lbl.text = "CAN: %d/%d   •   MUTLULUK: %%%d   •   RADYASYON: %%%d   (Taşımak için basılı tut)" % [
+		int(round(dweller.hp)),
+		int(round(dweller.max_hp)),
+		int(round(dweller.happiness)),
+		int(round(dweller.radiation)),
+	]
+
+	for child in _dw_stats_box.get_children():
+		child.queue_free()
+
+	var stat_items: Array = [
+		["GÜÇ", "S", Color(0.85, 0.58, 0.30, 1.0)],
+		["ALGI", "P", Color(0.37, 0.58, 0.64, 1.0)],
+		["ÇEV", "A", Color(0.40, 0.56, 0.38, 1.0)],
+		["DAY", "E", Color(0.68, 0.42, 0.32, 1.0)],
+		["ŞANS", "L", Color(0.76, 0.64, 0.38, 1.0)],
+	]
+	for item in stat_items:
+		var lbl_name: String = item[0]
+		var key: String = item[1]
+		var col: Color = item[2]
+		var val: int = dweller.get_stat(key)
+
+		var col_box := VBoxContainer.new()
+		col_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col_box.add_theme_constant_override("separation", 2)
+
+		var top_lbl := Label.new()
+		top_lbl.text = "%s: %d" % [lbl_name, val]
+		top_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		top_lbl.add_theme_font_size_override("font_size", 11)
+		top_lbl.add_theme_color_override("font_color", col)
+		col_box.add_child(top_lbl)
+
+		var bar := ProgressBar.new()
+		bar.custom_minimum_size = Vector2(54, 7)
+		bar.max_value = 10
+		bar.value = clamp(val, 0, 10)
+		bar.show_percentage = false
+		var bg := StyleBoxFlat.new()
+		bg.bg_color = Color(0.055, 0.067, 0.086, 0.96)
+		var fill := StyleBoxFlat.new()
+		fill.bg_color = col
+		bar.add_theme_stylebox_override("background", bg)
+		bar.add_theme_stylebox_override("fill", fill)
+		col_box.add_child(bar)
+
+		_dw_stats_box.add_child(col_box)
+
+
 func close_overlays() -> void:
 	_inspector_panel.visible = false
+	_dweller_panel.visible = false
 	if _build_drawer.visible:
 		_build_drawer.visible = false
 		if _active_build_room.is_empty():
@@ -168,10 +268,11 @@ func set_active_build_mode(room_id: String) -> void:
 	else:
 		_build_drawer.visible = false
 		_inspector_panel.visible = false
+		_dweller_panel.visible = false
 		var rname: String = room_id
 		if _vault_manager != null and _vault_manager.rooms_defs.has(room_id):
 			rname = str(_vault_manager.rooms_defs[room_id].get("name", room_id))
-		_build_banner_label.text = "İNŞA MODU: %s — Yeşil çerçeveli boş kayaya dokun" % rname
+		_build_banner_label.text = "İNŞA MODU: %s — Uygun boş kayaya dokun" % rname
 		_build_banner.visible = true
 		_build_toggle_btn.text = "İPTAL"
 
@@ -188,6 +289,7 @@ func _on_build_toggle_pressed() -> void:
 		return
 
 	_inspector_panel.visible = false
+	_dweller_panel.visible = false
 	_build_drawer.visible = not _build_drawer.visible
 	if _build_drawer.visible:
 		_rebuild_drawer_cards()
@@ -247,7 +349,6 @@ func _rebuild_drawer_cards() -> void:
 		vbox.add_theme_constant_override("separation", 3)
 		btn.add_child(vbox)
 
-		# Pixel room preview thumbnail (Frame 0 cropped from room sprite sheet)
 		if not sprite_path.is_empty() and ResourceLoader.exists(sprite_path):
 			var base_tex: Texture2D = load(sprite_path)
 			var preview_tex: Texture2D = base_tex

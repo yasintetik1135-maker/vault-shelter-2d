@@ -14,6 +14,7 @@ signal dweller_selected(dweller: PixelDweller)
 signal build_mode_changed(room_id: String)
 signal feedback_message(text: String)
 signal empty_space_tapped()
+signal resource_collected(world_pos: Vector2, resource_key: String)
 
 const NUM_FLOORS: int = 8
 const NUM_COLS: int = 7
@@ -244,12 +245,23 @@ func on_dweller_drag_ended(world_pos: Vector2) -> void:
 			d.cancel_drag()
 			feedback_message.emit("Yaşam Alanı kapasitesi dolu (%d/%d)! Yeni Yaşam Alanı kur." % [_dwellers.size(), dwellers_max])
 			return
+		var dest_room: VaultRoom = _find_room_with_free_slot(target_room)
+		if dest_room == null:
+			d.cancel_drag()
+			feedback_message.emit("Tüm odalar dolu! Yeni bir oda inşa et.")
+			return
 		_visitors.erase(d)
 		_dwellers.append(d)
 		d.elevator_requested.connect(_on_dweller_requested_elevator)
-		_assign_dweller_to_room(d, target_room)
+		var entrance: VaultRoom = _find_vault_entrance()
+		if entrance != null:
+			entrance.play_vault_door_open_close()
+		_assign_dweller_to_room(d, dest_room)
 		_emit_state()
-		feedback_message.emit("%s sığınağa kabul edildi → %s!" % [d.dweller_name, str(target_room.room_def.get("name", ""))])
+		if dest_room != target_room:
+			feedback_message.emit("%s dolu odadan boş odaya yönlendirildi → %s!" % [d.dweller_name, str(dest_room.room_def.get("name", ""))])
+		else:
+			feedback_message.emit("%s sığınağa kabul edildi → %s!" % [d.dweller_name, str(dest_room.room_def.get("name", ""))])
 		return
 
 	if d.assigned_room == target_room:
@@ -258,6 +270,23 @@ func on_dweller_drag_ended(world_pos: Vector2) -> void:
 
 	_assign_dweller_to_room(d, target_room)
 	feedback_message.emit("%s → %s görevine gönderildi." % [d.dweller_name, str(target_room.room_def.get("name", ""))])
+
+
+func _find_room_with_free_slot(preferred: VaultRoom, exclude_room: VaultRoom = null) -> VaultRoom:
+	if preferred != null and preferred != exclude_room and preferred.room_id != "elevator":
+		if get_room_occupants(preferred).size() < preferred.get_max_dwellers():
+			return preferred
+	# Prefer living quarters & production rooms with open slots, then any other room
+	for r in _rooms:
+		if r == exclude_room or r.room_id == "elevator" or r.room_id == "vault_entrance":
+			continue
+		if get_room_occupants(r).size() < r.get_max_dwellers():
+			return r
+	var entrance: VaultRoom = _find_vault_entrance()
+	if entrance != null and entrance != exclude_room:
+		if get_room_occupants(entrance).size() < entrance.get_max_dwellers():
+			return entrance
+	return null
 
 
 func _assign_dweller_to_room(dweller: PixelDweller, target_room: VaultRoom) -> void:
@@ -356,13 +385,15 @@ func _collect_from_room(room: VaultRoom) -> void:
 	var rkey: String = str(res["resource"])
 	var amt: int = int(res["amount"])
 	_add_resource(rkey, amt)
-	var label_map: Dictionary = {"energy": "Enerji", "water": "Su", "food": "Yemek"}
+	var sym_map: Dictionary = {"energy": "⚡", "water": "💧", "food": "🍖"}
 	var col_map: Dictionary = {
-		"energy": Color(0.95, 0.72, 0.43, 1.0),
-		"water": Color(0.61, 0.82, 0.86, 1.0),
-		"food": Color(0.55, 0.82, 0.52, 1.0),
+		"energy": Color(0.98, 0.82, 0.36, 1.0),
+		"water": Color(0.55, 0.86, 0.96, 1.0),
+		"food": Color(0.48, 0.92, 0.54, 1.0),
 	}
-	_spawn_floating_text(room.get_world_rect().get_center(), "+%d %s" % [amt, str(label_map.get(rkey, ""))], col_map.get(rkey, Color.WHITE))
+	var origin: Vector2 = room.get_world_rect().get_center()
+	_spawn_floating_text(origin, "+%d %s" % [amt, str(sym_map.get(rkey, ""))], col_map.get(rkey, Color.WHITE))
+	resource_collected.emit(origin, rkey)
 	_emit_state()
 
 
@@ -403,9 +434,12 @@ func rush_selected_room() -> void:
 		room.ready_to_collect = false
 		for w in workers:
 			w.happiness = minf(100.0, w.happiness + 5.0)
+			w.trigger_cheer(2.0)
 		var center: Vector2 = room.get_world_rect().get_center()
-		_spawn_floating_text(center + Vector2(0, -14), "RUSH BAŞARILI! +%d" % amt, Color(0.55, 0.90, 0.56, 1.0))
-		_spawn_floating_text(center + Vector2(0, 12), "+%d Hurda" % bonus_caps, Color(0.95, 0.72, 0.43, 1.0))
+		_spawn_floating_text(center + Vector2(0, -14), "RUSH BAŞARILI! +%d" % amt, Color(0.48, 0.96, 0.56, 1.0))
+		_spawn_floating_text(center + Vector2(0, 12), "+%d Hurda" % bonus_caps, Color(0.96, 0.78, 0.42, 1.0))
+		resource_collected.emit(center, rkey)
+		resource_collected.emit(center, "caps")
 		feedback_message.emit("Hızlandırma başarılı! +%d kaynak, +%d Hurda." % [amt, bonus_caps])
 	else:
 		# Rush FAILED -> FIRE CRISIS!
@@ -488,8 +522,12 @@ func demolish_selected_room() -> void:
 
 	var entrance: VaultRoom = _find_vault_entrance()
 	for d in _dwellers:
-		if d.assigned_room == room and entrance != null:
-			d.command_move_to_room(entrance)
+		if d.assigned_room == room:
+			var fallback: VaultRoom = _find_room_with_free_slot(null, room)
+			if fallback == null:
+				fallback = entrance
+			if fallback != null:
+				d.command_move_to_room(fallback)
 
 	_remove_room_from_grid(room)
 	_recalculate_caps_and_power()

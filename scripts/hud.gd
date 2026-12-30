@@ -215,6 +215,82 @@ func _update_resource_bar(bar: ProgressBar, notch: ColorRect, lbl: Label, val: i
 	bar.add_theme_stylebox_override("fill", _style_bar_red if ratio < t else _style_bar_green)
 
 
+func play_collect_flight(screen_origin: Vector2, resource_key: String) -> void:
+	var target_ctrl: Control = null
+	var icon_path: String = "res://assets/sprites/icon_caps.png"
+	match resource_key:
+		"energy":
+			target_ctrl = _energy_bar.get_parent().get_parent().get_parent() as Control
+			icon_path = "res://assets/sprites/icon_energy.png"
+		"food":
+			target_ctrl = _food_bar.get_parent().get_parent().get_parent() as Control
+			icon_path = "res://assets/sprites/icon_food.png"
+		"water":
+			target_ctrl = _water_bar.get_parent().get_parent().get_parent() as Control
+			icon_path = "res://assets/sprites/icon_water.png"
+		"caps":
+			target_ctrl = _caps_label.get_parent().get_parent() as Control
+			icon_path = "res://assets/sprites/icon_caps.png"
+
+	if target_ctrl == null:
+		return
+
+	var tex: Texture2D = load(icon_path)
+	if tex == null:
+		return
+
+	var target_pos: Vector2 = target_ctrl.get_global_rect().get_center()
+	var count: int = 5
+	for i in range(count):
+		var fly := TextureRect.new()
+		fly.texture = tex
+		fly.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		fly.custom_minimum_size = Vector2(26, 26)
+		fly.size = Vector2(26, 26)
+		fly.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		fly.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		fly.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fly.z_index = 50
+		var burst_offset := Vector2(randf_range(-42.0, 42.0), randf_range(-28.0, 22.0))
+		var p0: Vector2 = screen_origin + burst_offset - Vector2(13.0, 13.0)
+		var p2: Vector2 = target_pos - Vector2(13.0, 13.0)
+		var arc_side: float = randf_range(-110.0, 110.0)
+		var p1: Vector2 = (p0 + p2) * 0.5 + Vector2(arc_side, -65.0)
+		fly.position = p0
+		add_child(fly)
+
+		var dur: float = 0.52 + float(i) * 0.06
+		var is_last: bool = (i == count - 1)
+		var tw: Tween = create_tween()
+		tw.tween_method(func(t: float):
+			if not is_instance_valid(fly):
+				return
+			var inv: float = 1.0 - t
+			fly.position = inv * inv * p0 + 2.0 * inv * t * p1 + t * t * p2
+			var s: float = lerpf(1.15, 0.72, t)
+			fly.scale = Vector2(s, s)
+		, 0.0, 1.0, dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_callback(func():
+			if is_instance_valid(fly):
+				fly.queue_free()
+			if is_last:
+				_pulse_control(target_ctrl)
+		)
+
+
+func _pulse_control(ctrl: Control) -> void:
+	if ctrl == null or not is_instance_valid(ctrl):
+		return
+	ctrl.pivot_offset = ctrl.size * 0.5
+	var tw: Tween = create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(ctrl, "scale", Vector2(1.13, 1.13), 0.10).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ctrl, "modulate", Color(1.45, 1.55, 1.45, 1.0), 0.10)
+	tw.chain().set_parallel(true)
+	tw.tween_property(ctrl, "scale", Vector2(1.0, 1.0), 0.18).set_ease(Tween.EASE_IN)
+	tw.tween_property(ctrl, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.18)
+
+
 func show_room_inspector(room: VaultRoom) -> void:
 	if room == null:
 		_inspector_panel.visible = false

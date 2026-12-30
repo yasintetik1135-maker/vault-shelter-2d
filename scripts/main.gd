@@ -22,6 +22,10 @@ func _ready() -> void:
 	_vault_manager.build_mode_changed.connect(_hud.set_active_build_mode)
 	_vault_manager.feedback_message.connect(_hud.show_toast)
 	_vault_manager.empty_space_tapped.connect(_hud.close_overlays)
+	_vault_manager.resource_collected.connect(func(world_pos: Vector2, res_key: String):
+		var screen_pos: Vector2 = get_viewport().get_canvas_transform() * world_pos
+		_hud.play_collect_flight(screen_pos, res_key)
+	)
 
 	_hud.build_room_chosen.connect(_vault_manager.set_build_mode)
 	_hud.build_cancelled.connect(_vault_manager.cancel_build_mode)

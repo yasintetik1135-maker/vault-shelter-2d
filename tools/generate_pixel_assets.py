@@ -509,31 +509,22 @@ def gen_rock_tile_variant(filename: str, seed: int, base_dark: bool = False) -> 
 
 
 def gen_vault_entrance() -> None:
-    """2-wide (160x56) dark armored Vault Entrance whose left blast door opens directly onto the wasteland road."""
+    """2-wide (160x56) dark armored Vault Entrance with open doorway recess + standalone rolling vault_door_gear.png."""
     w, h = 160, 56
     c = Canvas(w, h)
     draw_room_shell(c, 0, w, h, lamp_col=C_TUNG_2, has_left_wall=False, has_right_wall=False)
 
-    # Open exterior blast-door housing on left edge (opens directly to wasteland road)
-    c.rect(0, 7, 50, 39, C_SLATE_0)
+    # Open exterior blast-door tunnel recess on left edge (opens directly to wasteland road)
+    c.rect(0, 7, 50, 39, (12, 15, 20, 255))
+    c.rect_dither(2, 9, 46, 35, (16, 20, 26, 255), (10, 12, 16, 255), vertical=False)
     c.hline(0, 7, 50, C_OUTLINE)
     c.vline(49, 7, 39, C_OUTLINE)
+    # Recessed guide track rails for rolling gear door
+    c.hline(4, 12, 44, C_SLATE_2)
+    c.hline(4, 42, 44, C_SLATE_2)
     # Rusted hazard frame corners
     c.rect(2, 9, 6, 4, C_RUST_2)
     c.rect(42, 9, 6, 4, C_RUST_2)
-
-    # Circular heavy steel gear blast door
-    cx, cy = 24, 28
-    for dx, dy in ((0, -15), (0, 15), (-15, 0), (15, 0), (-11, -11), (11, -11), (-11, 11), (11, 11)):
-        c.rect(cx + dx - 3, cy + dy - 3, 6, 6, C_SLATE_3)
-        c.border(cx + dx - 3, cy + dy - 3, 6, 6, C_OUTLINE)
-    c.circle(cx, cy, 13, C_SLATE_3, C_OUTLINE)
-    c.circle(cx, cy, 10, C_SLATE_2, C_OUTLINE)
-    c.circle(cx, cy, 6, C_RUST_1, C_OUTLINE)
-    c.circle(cx, cy, 3, C_SLATE_4, C_OUTLINE)
-    c.set_px(cx - 7, cy - 8, C_SLATE_5)
-    c.set_px(cx - 6, cy - 9, C_SLATE_5)
-    c.set_px(cx - 4, cy - 10, C_SLATE_5)
 
     # Blast bulkhead divider arch
     c.rect(54, 7, 5, 39, C_SLATE_2)
@@ -564,6 +555,25 @@ def gen_vault_entrance() -> None:
     c.rect(134, 38, 8, 3, C_SLATE_3)
 
     c.save_png(OUT_DIR / "room_vault_entrance.png")
+
+    # Standalone 38x38 circular steel gear blast door (rotates & rolls open!)
+    ds = 38
+    door = Canvas(ds, ds)
+    cx, cy = 19, 19
+    for dx, dy in ((0, -15), (0, 15), (-15, 0), (15, 0), (-11, -11), (11, -11), (-11, 11), (11, 11)):
+        door.rect(cx + dx - 3, cy + dy - 3, 6, 6, C_SLATE_3)
+        door.border(cx + dx - 3, cy + dy - 3, 6, 6, C_OUTLINE)
+    door.circle(cx, cy, 13, C_SLATE_3, C_OUTLINE)
+    door.circle(cx, cy, 10, C_SLATE_2, C_OUTLINE)
+    # Cross locking bars so rotation is visually unmistakable
+    door.hline(cx - 9, cy, 19, C_SLATE_4)
+    door.vline(cx, cy - 9, 19, C_SLATE_4)
+    door.circle(cx, cy, 6, C_RUST_1, C_OUTLINE)
+    door.circle(cx, cy, 3, C_SLATE_4, C_OUTLINE)
+    door.set_px(cx - 7, cy - 8, C_SLATE_5)
+    door.set_px(cx - 6, cy - 9, C_SLATE_5)
+    door.set_px(cx - 4, cy - 10, C_SLATE_5)
+    door.save_png(OUT_DIR / "vault_door_gear.png")
 
 
 def gen_elevator() -> None:
@@ -822,6 +832,14 @@ def gen_upgrade_overlays() -> None:
 
 
 def gen_dweller_sheets() -> None:
+    """14-frame 16x28 sprite sheets (224x28):
+    0-1: Idle breathe
+    2-5: Walk cycle
+    6-7: Work (holding wrench/tool)
+    8-9: Dragged / Picked up (dangling kicking legs & waving arms)
+    10-11: Extinguish Fire (leaning forward holding bright red fire extinguisher)
+    12-13: Cheer (arms raised overhead & joyful hop)
+    """
     variants = [
         ("dweller_sheet_0.png", (52, 38, 28, 255), C_OLIVE_1, C_OLIVE_0, C_TUNG_1),
         ("dweller_sheet_1.png", (32, 30, 34, 255), C_SLATE_3, C_SLATE_2, C_RUST_2),
@@ -830,14 +848,26 @@ def gen_dweller_sheets() -> None:
         ("dweller_sheet_4.png", (26, 22, 20, 255), (86, 74, 58, 255), (56, 48, 38, 255), C_OLIVE_2),
     ]
     fw, fh = 16, 28
+    c_ext_red = (212, 46, 40, 255)
+    c_ext_hi = (242, 108, 92, 255)
     for fname, hair, suit, suit_d, trim in variants:
-        c = Canvas(fw * 6, fh)
-        for f in range(6):
+        c = Canvas(fw * 14, fh)
+        for f in range(14):
             ox = f * fw
-            bob = 1 if f in (1, 3, 5) else 0
-            c.rect(ox + 4, 26, 8, 2, (8, 8, 10, 140))
+            is_drag = f in (8, 9)
+            is_cheer = f in (12, 13)
+            is_work = f in (6, 7)
+            is_fire = f in (10, 11)
 
-            if f in (0, 1):
+            hop = -2 if f == 13 else (-1 if f == 8 else 0)
+            bob = (1 if f in (1, 3, 5, 7, 11) else 0) + hop
+
+            # Ground shadow (omitted when dangling in air)
+            if not is_drag:
+                c.rect(ox + 4, 26, 8, 2, (8, 8, 10, 140))
+
+            # Leg positions per animation state
+            if f in (0, 1, 6, 7):
                 l_leg, r_leg = (5, 20), (9, 20)
             elif f == 2:
                 l_leg, r_leg = (4, 19), (10, 20)
@@ -845,39 +875,92 @@ def gen_dweller_sheets() -> None:
                 l_leg, r_leg = (6, 20), (8, 19)
             elif f == 4:
                 l_leg, r_leg = (10, 19), (4, 20)
-            else:
+            elif f == 5:
                 l_leg, r_leg = (8, 20), (6, 19)
+            elif f == 8:
+                # Dangling kicking legs (left kicked out, right tucked)
+                l_leg, r_leg = (3, 18), (9, 20)
+            elif f == 9:
+                l_leg, r_leg = (5, 20), (11, 18)
+            elif f in (10, 11):
+                # Braced firefighter stance
+                l_leg, r_leg = (4, 20), (10, 20)
+            else:
+                # Cheer hop
+                l_leg, r_leg = (5, 20 + hop), (9, 20 + hop)
 
             for lx, ly in (l_leg, r_leg):
                 c.rect(ox + lx, ly, 3, 4, suit_d)
                 c.rect(ox + lx, ly + 4, 3, 2, C_ROCK_0)
                 c.border(ox + lx - 1, ly, 4, 7, C_OUTLINE)
 
+            # Torso
             ty = 11 + bob
-            c.rect(ox + 4, ty, 8, 9, suit)
-            c.vline(ox + 4, ty, 9, suit_d)
-            c.vline(ox + 11, ty, 9, suit_d)
-            c.hline(ox + 4, ty + 7, 8, C_ROCK_0)
-            c.set_px(ox + 7, ty + 7, trim)
-            c.vline(ox + 7, ty + 1, 5, trim)
-            c.border(ox + 3, ty - 1, 10, 11, C_OUTLINE)
+            lean_x = 1 if is_fire else 0
+            c.rect(ox + 4 + lean_x, ty, 8, 9, suit)
+            c.vline(ox + 4 + lean_x, ty, 9, suit_d)
+            c.vline(ox + 11 + lean_x, ty, 9, suit_d)
+            c.hline(ox + 4 + lean_x, ty + 7, 8, C_ROCK_0)
+            c.set_px(ox + 7 + lean_x, ty + 7, trim)
+            c.vline(ox + 7 + lean_x, ty + 1, 5, trim)
+            c.border(ox + 3 + lean_x, ty - 1, 10, 11, C_OUTLINE)
 
-            arm_l = -1 if f == 2 else (1 if f == 4 else 0)
-            arm_r = -arm_l
-            c.rect(ox + 2, ty + 1 + arm_l, 2, 6, suit_d)
-            c.set_px(ox + 2, ty + 7 + arm_l, C_SKIN_0)
-            c.rect(ox + 12, ty + 1 + arm_r, 2, 6, suit)
-            c.set_px(ox + 13, ty + 7 + arm_r, C_SKIN_1)
+            # Arms & Props per state
+            if is_cheer:
+                # Both arms raised high!
+                c.rect(ox + 2, ty - 4, 2, 7, suit_d)
+                c.set_px(ox + 2, ty - 5, C_SKIN_1)
+                c.rect(ox + 12, ty - 4, 2, 7, suit)
+                c.set_px(ox + 13, ty - 5, C_SKIN_1)
+            elif is_drag:
+                # Arms flailing out to sides
+                flail = -1 if f == 8 else 1
+                c.rect(ox + 1, ty + 1 + flail, 3, 3, suit_d)
+                c.set_px(ox + 1, ty + 2 + flail, C_SKIN_1)
+                c.rect(ox + 12, ty + 1 - flail, 3, 3, suit)
+                c.set_px(ox + 14, ty + 2 - flail, C_SKIN_1)
+            elif is_work:
+                # Left arm steady, right arm swinging silver wrench/tool forward
+                c.rect(ox + 2, ty + 1, 2, 6, suit_d)
+                c.set_px(ox + 2, ty + 7, C_SKIN_0)
+                wy = ty + (0 if f == 6 else 3)
+                c.rect(ox + 11, wy, 3, 3, suit)
+                c.set_px(ox + 13, wy + 1, C_SKIN_1)
+                # Metallic wrench
+                c.rect(ox + 13, wy - 2, 2, 5, C_SLATE_5)
+                c.set_px(ox + 14, wy - 3, C_TUNG_2)
+            elif is_fire:
+                # Holding bright RED pixel fire extinguisher aimed right!
+                c.rect(ox + 2 + lean_x, ty + 2, 3, 4, suit_d)
+                c.rect(ox + 10 + lean_x, ty + 2, 3, 3, suit)
+                # Red extinguisher cylinder held in front
+                ex = ox + 9 + lean_x
+                ey = ty + 1
+                c.rect(ex, ey, 4, 8, c_ext_red)
+                c.vline(ex + 1, ey + 1, 6, c_ext_hi)
+                c.border(ex - 1, ey - 1, 6, 10, C_OUTLINE)
+                # Nozzle hose pointing right
+                c.hline(ex + 3, ey, 3, C_SLATE_5)
+                c.set_px(ex + 5, ey + (0 if f == 10 else 1), C_WATER_3)
+            else:
+                # Standard idle / walk arm swing
+                arm_l = -1 if f == 2 else (1 if f == 4 else 0)
+                arm_r = -arm_l
+                c.rect(ox + 2, ty + 1 + arm_l, 2, 6, suit_d)
+                c.set_px(ox + 2, ty + 7 + arm_l, C_SKIN_0)
+                c.rect(ox + 12, ty + 1 + arm_r, 2, 6, suit)
+                c.set_px(ox + 13, ty + 7 + arm_r, C_SKIN_1)
 
+            # Head
             hy = 3 + bob
-            c.rect(ox + 5, hy, 6, 7, C_SKIN_1)
-            c.vline(ox + 5, hy + 1, 5, C_SKIN_0)
-            c.border(ox + 4, hy - 1, 8, 9, C_OUTLINE)
-            c.rect(ox + 4, hy - 1, 8, 3, hair)
-            c.set_px(ox + 4, hy + 2, hair)
-            c.set_px(ox + 11, hy + 2, hair)
-            c.set_px(ox + 7, hy + 3, C_OUTLINE)
-            c.set_px(ox + 10, hy + 3, C_OUTLINE)
+            c.rect(ox + 5 + lean_x, hy, 6, 7, C_SKIN_1)
+            c.vline(ox + 5 + lean_x, hy + 1, 5, C_SKIN_0)
+            c.border(ox + 4 + lean_x, hy - 1, 8, 9, C_OUTLINE)
+            c.rect(ox + 4 + lean_x, hy - 1, 8, 3, hair)
+            c.set_px(ox + 4 + lean_x, hy + 2, hair)
+            c.set_px(ox + 11 + lean_x, hy + 2, hair)
+            c.set_px(ox + 7 + lean_x, hy + 3, C_OUTLINE)
+            c.set_px(ox + 10 + lean_x, hy + 3, C_OUTLINE)
 
         c.save_png(OUT_DIR / fname)
 

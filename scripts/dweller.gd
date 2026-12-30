@@ -118,6 +118,15 @@ func setup_as_visitor(p_name: String, p_variant: int, p_stats: Dictionary, spawn
 	queue_redraw()
 
 
+func set_visitor_wait_x(new_x: float) -> void:
+	if not is_visitor:
+		return
+	_visitor_wait_x = new_x
+	if absf(_visitor_wait_x - position.x) > 4.0 and state == State.VISITOR_WAITING:
+		state = State.VISITOR_APPROACHING
+		_target_x = _visitor_wait_x
+
+
 func _ensure_visuals() -> void:
 	if _sprite == null:
 		_sprite = Sprite2D.new()
@@ -567,12 +576,14 @@ func _draw() -> void:
 		draw_rect(pill, Color(0.95, 0.72, 0.43, 0.95), false, 1.5)
 		draw_string(font, Vector2(-40, -94), "YENİ SAKİN", HORIZONTAL_ALIGNMENT_CENTER, 80, 11, Color(0.96, 0.78, 0.44, 1.0))
 	elif not _bubble_text.is_empty():
-		var ts: Vector2 = font.get_string_size(_bubble_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11)
-		var bw: float = maxf(64.0, ts.x + 14.0)
-		var rect := Rect2(-bw * 0.5, -110.0, bw, 20.0)
-		draw_rect(rect, Color(0.05, 0.08, 0.07, 0.90), true)
-		draw_rect(rect, Color(0.32, 0.84, 0.46, 0.88), false, 1.5)
-		draw_string(font, Vector2(rect.position.x, rect.position.y + 14.0), _bubble_text, HORIZONTAL_ALIGNMENT_CENTER, bw, 11, Color(0.88, 0.98, 0.90, 1.0))
+		var room_has_collect: bool = assigned_room != null and is_instance_valid(assigned_room) and bool(assigned_room.get("ready_to_collect"))
+		if not room_has_collect:
+			var ts: Vector2 = font.get_string_size(_bubble_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11)
+			var bw: float = maxf(64.0, ts.x + 14.0)
+			var rect := Rect2(-bw * 0.5, -110.0, bw, 20.0)
+			draw_rect(rect, Color(0.05, 0.08, 0.07, 0.90), true)
+			draw_rect(rect, Color(0.32, 0.84, 0.46, 0.88), false, 1.5)
+			draw_string(font, Vector2(rect.position.x, rect.position.y + 14.0), _bubble_text, HORIZONTAL_ALIGNMENT_CENTER, bw, 11, Color(0.88, 0.98, 0.90, 1.0))
 
 	if state == State.FIGHTING_FIRE:
 		var ratio: float = clampf(hp / maxf(1.0, max_hp), 0.0, 1.0)

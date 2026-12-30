@@ -1,6 +1,6 @@
 extends Node2D
 
-## Main Phase 2 controller wiring VaultManager, VaultCamera (tap + 0.25s dweller drag), and HUD.
+## Main controller wiring VaultManager, VaultCamera (tap + 0.25s dweller drag + dynamic bottom clamp), and HUD.
 
 @onready var _vault_manager: VaultManager = $VaultWorld/VaultManager
 @onready var _camera: Camera2D = $VaultCamera
@@ -16,7 +16,12 @@ func _ready() -> void:
 	_camera.dweller_drag_moved.connect(_vault_manager.on_dweller_drag_moved)
 	_camera.dweller_drag_ended.connect(_vault_manager.on_dweller_drag_ended)
 
-	_vault_manager.vault_state_changed.connect(_hud.update_state)
+	_vault_manager.vault_state_changed.connect(func(state: Dictionary):
+		_hud.update_state(state)
+		var deepest: int = int(state.get("deepest_floor", 1))
+		var dyn_bottom: float = VaultManager.GRID_ORIGIN_Y + float(deepest + 3) * VaultManager.FLOOR_HEIGHT
+		_camera.set_dynamic_bottom(dyn_bottom)
+	)
 	_vault_manager.room_selected.connect(_hud.show_room_inspector)
 	_vault_manager.dweller_selected.connect(_hud.show_dweller_card)
 	_vault_manager.build_mode_changed.connect(_hud.set_active_build_mode)
@@ -32,7 +37,7 @@ func _ready() -> void:
 	_hud.upgrade_requested.connect(_vault_manager.upgrade_selected_room)
 	_hud.rush_requested.connect(_vault_manager.rush_selected_room)
 	_hud.demolish_requested.connect(_vault_manager.demolish_selected_room)
-	_hud.inspector_closed.connect(func(): _vault_manager.handle_world_tap(Vector2(-99999, -99999)))
+	_hud.world_selection_cleared.connect(_vault_manager.clear_selection)
 	_hud.dweller_focus_requested.connect(func(d: PixelDweller):
 		if d != null and is_instance_valid(d):
 			_camera.focus_on(d.global_position)

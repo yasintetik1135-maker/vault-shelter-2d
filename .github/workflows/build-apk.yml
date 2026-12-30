@@ -9,7 +9,7 @@ env:
   GODOT_VERSION: "4.8"
   GODOT_RELEASE: "4.8-stable"
   EXPORT_TEMPLATE_DIR: "4.8.stable"
-  APK_NAME: "vault-shelter-v0.3.2-animations-and-juice-arm64.apk"
+  APK_NAME: "vault-shelter-v0.3.3-ui-state-fix-arm64.apk"
 
 jobs:
   build-android-apk:
@@ -117,7 +117,7 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: vault-shelter-v0.3.2-animations-and-juice-arm64-apk
+          name: vault-shelter-v0.3.3-ui-state-fix-arm64-apk
           path: build/${{ env.APK_NAME }}
           if-no-files-found: error
           retention-days: 30

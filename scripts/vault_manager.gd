@@ -119,10 +119,6 @@ func _process(delta: float) -> void:
 	if _hud_sync_timer >= 0.4:
 		_hud_sync_timer = 0.0
 		_emit_state()
-		if _selected_room != null and is_instance_valid(_selected_room):
-			room_selected.emit(_selected_room)
-		elif _selected_dweller != null and is_instance_valid(_selected_dweller):
-			dweller_selected.emit(_selected_dweller)
 
 
 # --- Public Queries for Camera & HUD ---
@@ -150,6 +146,15 @@ func select_dweller_from_ui(dweller: PixelDweller) -> void:
 	cancel_build_mode()
 	_select_room(null)
 	_select_dweller(dweller)
+
+
+func clear_selection() -> void:
+	if _selected_room != null and is_instance_valid(_selected_room):
+		_selected_room.set_selected(false)
+	_selected_room = null
+	if _selected_dweller != null and is_instance_valid(_selected_dweller):
+		_selected_dweller.set_selected(false)
+	_selected_dweller = null
 
 
 func get_room_occupants(room: VaultRoom) -> Array[PixelDweller]:
@@ -251,6 +256,7 @@ func on_dweller_drag_ended(world_pos: Vector2) -> void:
 			feedback_message.emit("Tüm odalar dolu! Yeni bir oda inşa et.")
 			return
 		_visitors.erase(d)
+		_reposition_waiting_visitors()
 		_dwellers.append(d)
 		d.elevator_requested.connect(_on_dweller_requested_elevator)
 		var entrance: VaultRoom = _find_vault_entrance()
@@ -681,12 +687,20 @@ func _spawn_wasteland_visitor() -> void:
 		"E": randi_range(2, 6),
 		"L": randi_range(2, 6),
 	}
-	var wait_x: float = 64.0 if _visitors.is_empty() else 18.0
+	var slot_idx: int = _visitors.size()
+	var wait_x: float = 46.0 - float(slot_idx) * 110.0
 	var visitor := PixelDweller.new()
-	visitor.setup_as_visitor(vname, variant, vstats, -280.0, wait_x, GRID_ORIGIN_Y + FLOOR_HEIGHT - 28.0)
+	visitor.setup_as_visitor(vname, variant, vstats, -320.0, wait_x, GRID_ORIGIN_Y + FLOOR_HEIGHT - 28.0)
 	_dwellers_container.add_child(visitor)
 	_visitors.append(visitor)
 	feedback_message.emit("Sığınak Kapısına yeni gezgin geldi: %s!" % vname)
+
+
+func _reposition_waiting_visitors() -> void:
+	for i in range(_visitors.size()):
+		var v: PixelDweller = _visitors[i]
+		if is_instance_valid(v):
+			v.set_visitor_wait_x(46.0 - float(i) * 110.0)
 
 
 # --- Grid, Build & Auto-Merge ---
@@ -978,7 +992,10 @@ func _emit_state() -> void:
 	var avg_hap: int = int(round(hap_sum / float(maxi(1, _dwellers.size()))))
 
 	var powered_cells: int = 0
+	var deepest_floor: int = 1
 	for r in _rooms:
+		if r.floor_idx > deepest_floor:
+			deepest_floor = r.floor_idx
 		if r.room_id != "vault_entrance" and r.room_id != "power_generator":
 			powered_cells += r.width_cells
 
@@ -1001,6 +1018,7 @@ func _emit_state() -> void:
 		"happiness": avg_hap,
 		"item_storage": item_storage_max,
 		"room_count": _rooms.size(),
+		"deepest_floor": deepest_floor,
 	})
 
 

@@ -1,16 +1,26 @@
 extends CanvasLayer
 
-## Fallout Shelter / Retro Green Terminal HUD (v0.3.1-ui-overhaul).
-## Floating modular top HUD (no heavy black bar), threshold-notched resource bars,
-## icon-only corner buttons, compact floating Room Bar & Dweller Card, Dweller List, and Terminal Menu.
+## Fallout Shelter / Retro Green Terminal HUD (v0.3.3-ui-state-fix).
+## Central UIState machine prevents periodic HUD refreshes from hijacking open menus
+## and guarantees Hammer/X icon synchronization across every state transition.
 
 signal build_room_chosen(room_id: String)
 signal build_cancelled()
 signal upgrade_requested()
 signal rush_requested()
 signal demolish_requested()
-signal inspector_closed()
+signal world_selection_cleared()
 signal dweller_focus_requested(dweller: PixelDweller)
+
+enum UIState {
+	NONE,
+	ROOM_PANEL,
+	DWELLER_PANEL,
+	BUILD_MENU,
+	BUILD_PLACEMENT,
+	TERMINAL,
+	DWELLER_LIST,
+}
 
 @onready var _safe_margin: MarginContainer = $SafeAreaMargin
 @onready var _dweller_badge_btn: Button = %DwellerBadgeBtn
@@ -66,6 +76,10 @@ signal dweller_focus_requested(dweller: PixelDweller)
 @onready var _dw_stats_box: HBoxContainer = %DwellerStatsBox
 @onready var _dw_close_btn: Button = %CloseDwellerButton
 
+var ui_state: UIState = UIState.NONE
+var _inspected_room: VaultRoom = null
+var _inspected_dweller: PixelDweller = null
+
 var _fps_timer: float = 0.0
 var _toast_timer: float = 0.0
 var _show_fps: bool = true
@@ -109,15 +123,12 @@ func _ready() -> void:
 	_apply_safe_area_margins()
 	get_viewport().size_changed.connect(_apply_safe_area_margins)
 
-	_dweller_badge_btn.pressed.connect(_open_dweller_list)
-	_close_list_btn.pressed.connect(func(): _dweller_list_panel.visible = false)
+	_dweller_badge_btn.pressed.connect(_toggle_dweller_list)
+	_close_list_btn.pressed.connect(func(): _set_ui_state(UIState.NONE))
 
 	_terminal_btn.pressed.connect(_toggle_terminal_menu)
-	_close_term_btn.pressed.connect(func(): _term_panel.visible = false)
-	_term_open_dwellers_btn.pressed.connect(func():
-		_term_panel.visible = false
-		_open_dweller_list()
-	)
+	_close_term_btn.pressed.connect(func(): _set_ui_state(UIState.NONE))
+	_term_open_dwellers_btn.pressed.connect(_open_dweller_list)
 	_term_toggle_fps_btn.pressed.connect(_on_toggle_fps_pressed)
 
 	_build_toggle_btn.pressed.connect(_on_build_toggle_pressed)
@@ -125,27 +136,44 @@ func _ready() -> void:
 	_insp_upgrade_btn.pressed.connect(func(): upgrade_requested.emit())
 	_insp_demolish_btn.pressed.connect(func(): demolish_requested.emit())
 	_insp_close_btn.pressed.connect(func():
-		_inspector_panel.visible = false
-		inspector_closed.emit()
+		_set_ui_state(UIState.NONE)
+		world_selection_cleared.emit()
 	)
 	_dw_close_btn.pressed.connect(func():
-		_dweller_panel.visible = false
-		inspector_closed.emit()
+		_set_ui_state(UIState.NONE)
+		world_selection_cleared.emit()
 	)
 
 	_toast_panel.visible = false
-	_build_banner.visible = false
-	_build_drawer.visible = false
-	_inspector_panel.visible = false
-	_dweller_panel.visible = false
-	_dweller_list_panel.visible = false
-	_term_panel.visible = false
+	_set_ui_state(UIState.NONE)
 	_refresh_fps()
 
 
 func bind_vault_manager(manager: VaultManager) -> void:
 	_vault_manager = manager
 	_rebuild_drawer_cards()
+
+
+func _set_ui_state(new_state: UIState) -> void:
+	ui_state = new_state
+
+	_inspector_panel.visible = (ui_state == UIState.ROOM_PANEL)
+	_dweller_panel.visible = (ui_state == UIState.DWELLER_PANEL)
+	_build_drawer.visible = (ui_state == UIState.BUILD_MENU)
+	_build_banner.visible = (ui_state == UIState.BUILD_PLACEMENT)
+	_term_panel.visible = (ui_state == UIState.TERMINAL)
+	_dweller_list_panel.visible = (ui_state == UIState.DWELLER_LIST)
+
+	if ui_state != UIState.ROOM_PANEL:
+		_inspected_room = null
+	if ui_state != UIState.DWELLER_PANEL:
+		_inspected_dweller = null
+	if ui_state != UIState.BUILD_PLACEMENT:
+		_active_build_room = ""
+
+	# Strictly sync Hammer <-> X icon on EVERY state transition
+	var in_build_ui: bool = (ui_state == UIState.BUILD_MENU or ui_state == UIState.BUILD_PLACEMENT)
+	_build_toggle_btn.icon = _icon_close if in_build_ui else _icon_hammer
 
 
 func _process(delta: float) -> void:
@@ -196,10 +224,22 @@ func update_state(state: Dictionary) -> void:
 	else:
 		_happiness_label.add_theme_color_override("font_color", Color(0.95, 0.36, 0.34, 1.0))
 
-	if _term_panel.visible:
-		_refresh_terminal_stats()
-	if _build_drawer.visible:
-		_rebuild_drawer_cards()
+	# ONLY refresh labels inside the currently active UIState — NEVER change panel visibility!
+	match ui_state:
+		UIState.ROOM_PANEL:
+			if _inspected_room != null and is_instance_valid(_inspected_room):
+				_refresh_room_panel_labels(_inspected_room)
+			else:
+				_set_ui_state(UIState.NONE)
+		UIState.DWELLER_PANEL:
+			if _inspected_dweller != null and is_instance_valid(_inspected_dweller):
+				_refresh_dweller_card_labels(_inspected_dweller)
+			else:
+				_set_ui_state(UIState.NONE)
+		UIState.TERMINAL:
+			_refresh_terminal_stats()
+		UIState.BUILD_MENU:
+			_rebuild_drawer_cards()
 
 
 func _update_resource_bar(bar: ProgressBar, notch: ColorRect, lbl: Label, val: int, max_val: int, thresh: float) -> void:
@@ -293,15 +333,15 @@ func _pulse_control(ctrl: Control) -> void:
 
 func show_room_inspector(room: VaultRoom) -> void:
 	if room == null:
-		_inspector_panel.visible = false
+		if ui_state == UIState.ROOM_PANEL:
+			_set_ui_state(UIState.NONE)
 		return
+	_inspected_room = room
+	_set_ui_state(UIState.ROOM_PANEL)
+	_refresh_room_panel_labels(room)
 
-	_build_drawer.visible = false
-	_dweller_panel.visible = false
-	_dweller_list_panel.visible = false
-	_term_panel.visible = false
-	_inspector_panel.visible = true
 
+func _refresh_room_panel_labels(room: VaultRoom) -> void:
 	var rname: String = str(room.room_def.get("name", room.room_id)).to_upper()
 	_insp_title.text = "%s — Lv.%d" % [rname, room.level]
 
@@ -330,7 +370,6 @@ func show_room_inspector(room: VaultRoom) -> void:
 		var occ_str: String = "  •  Sakin: %d/%d" % [occ_count, max_occ] if max_occ > 0 else ""
 		_insp_stats.text = "%s%s" % [room.get_stat_summary(), occ_str]
 
-	# Rush button
 	if room.is_production_room():
 		_insp_rush_btn.visible = true
 		var risk: int = _vault_manager.get_room_rush_risk(room) if _vault_manager != null else 25
@@ -339,7 +378,6 @@ func show_room_inspector(room: VaultRoom) -> void:
 	else:
 		_insp_rush_btn.visible = false
 
-	# Upgrade button
 	var upg_cost: int = room.get_upgrade_cost()
 	if upg_cost < 0:
 		_insp_upgrade_btn.text = "MAKS."
@@ -348,7 +386,6 @@ func show_room_inspector(room: VaultRoom) -> void:
 		_insp_upgrade_btn.text = "%d" % upg_cost
 		_insp_upgrade_btn.disabled = _current_caps < upg_cost
 
-	# Demolish icon button
 	var can_demolish: bool = bool(room.room_def.get("destructible", true))
 	if _vault_manager != null:
 		var check: Dictionary = _vault_manager.can_demolish_room(room)
@@ -360,14 +397,11 @@ func show_room_inspector(room: VaultRoom) -> void:
 
 func show_dweller_card(dweller: PixelDweller) -> void:
 	if dweller == null:
-		_dweller_panel.visible = false
+		if ui_state == UIState.DWELLER_PANEL:
+			_set_ui_state(UIState.NONE)
 		return
-
-	_build_drawer.visible = false
-	_inspector_panel.visible = false
-	_dweller_list_panel.visible = false
-	_term_panel.visible = false
-	_dweller_panel.visible = true
+	_inspected_dweller = dweller
+	_set_ui_state(UIState.DWELLER_PANEL)
 
 	var sheet: Texture2D = load("res://assets/sprites/dweller_sheet_%d.png" % dweller.variant_index)
 	if sheet != null:
@@ -376,6 +410,11 @@ func show_dweller_card(dweller: PixelDweller) -> void:
 		atlas.region = Rect2(0.0, 0.0, 16.0, 28.0)
 		_dw_portrait.texture = atlas
 
+	_refresh_dweller_card_labels(dweller)
+	_rebuild_dweller_stat_bars(dweller)
+
+
+func _refresh_dweller_card_labels(dweller: PixelDweller) -> void:
 	_dw_name_lbl.text = dweller.dweller_name.to_upper()
 	_dw_task_lbl.text = dweller.get_task_label()
 	_dw_vitals_lbl.text = "CAN: %d/%d  •  MUT: %%%d  •  RAD: %%%d" % [
@@ -385,6 +424,8 @@ func show_dweller_card(dweller: PixelDweller) -> void:
 		int(round(dweller.radiation)),
 	]
 
+
+func _rebuild_dweller_stat_bars(dweller: PixelDweller) -> void:
 	for child in _dw_stats_box.get_children():
 		child.queue_free()
 
@@ -431,31 +472,22 @@ func show_dweller_card(dweller: PixelDweller) -> void:
 
 
 func close_overlays() -> void:
-	_inspector_panel.visible = false
-	_dweller_panel.visible = false
-	_dweller_list_panel.visible = false
-	_term_panel.visible = false
-	if _build_drawer.visible:
-		_build_drawer.visible = false
-		_sync_build_button_icon()
+	_set_ui_state(UIState.NONE)
 
 
 func set_active_build_mode(room_id: String) -> void:
-	_active_build_room = room_id
 	if room_id.is_empty():
-		_build_banner.visible = false
+		if ui_state == UIState.BUILD_PLACEMENT:
+			_set_ui_state(UIState.NONE)
+		else:
+			_active_build_room = ""
 	else:
-		_build_drawer.visible = false
-		_inspector_panel.visible = false
-		_dweller_panel.visible = false
-		_dweller_list_panel.visible = false
-		_term_panel.visible = false
+		_active_build_room = room_id
 		var rname: String = room_id
 		if _vault_manager != null and _vault_manager.rooms_defs.has(room_id):
 			rname = str(_vault_manager.rooms_defs[room_id].get("name", room_id))
 		_build_banner_label.text = "İNŞA MODU: %s — Uygun boş kayaya dokun" % rname
-		_build_banner.visible = true
-	_sync_build_button_icon()
+		_set_ui_state(UIState.BUILD_PLACEMENT)
 
 
 func show_toast(text: String) -> void:
@@ -465,15 +497,21 @@ func show_toast(text: String) -> void:
 	_toast_timer = TOAST_DURATION
 
 
+func _toggle_dweller_list() -> void:
+	if ui_state == UIState.DWELLER_LIST:
+		_set_ui_state(UIState.NONE)
+	else:
+		_open_dweller_list()
+
+
 func _open_dweller_list() -> void:
 	if _vault_manager == null:
 		return
-	var will_open: bool = not _dweller_list_panel.visible
-	close_overlays()
-	if not will_open:
-		return
+	if ui_state == UIState.BUILD_PLACEMENT:
+		build_cancelled.emit()
+	world_selection_cleared.emit()
+	_set_ui_state(UIState.DWELLER_LIST)
 
-	_dweller_list_panel.visible = true
 	for child in _dweller_list_rows.get_children():
 		child.queue_free()
 
@@ -508,7 +546,6 @@ func _open_dweller_list() -> void:
 		pad.add_child(hbox)
 		row_btn.add_child(pad)
 
-		# Portrait
 		var sheet: Texture2D = load("res://assets/sprites/dweller_sheet_%d.png" % d.variant_index)
 		if sheet != null:
 			var atlas := AtlasTexture.new()
@@ -540,18 +577,21 @@ func _open_dweller_list() -> void:
 
 		var target_d: PixelDweller = d
 		row_btn.pressed.connect(func():
-			_dweller_list_panel.visible = false
+			_set_ui_state(UIState.NONE)
 			dweller_focus_requested.emit(target_d)
 		)
 		_dweller_list_rows.add_child(row_btn)
 
 
 func _toggle_terminal_menu() -> void:
-	var will_open: bool = not _term_panel.visible
-	close_overlays()
-	if will_open:
-		_refresh_terminal_stats()
-		_term_panel.visible = true
+	if ui_state == UIState.TERMINAL:
+		_set_ui_state(UIState.NONE)
+		return
+	if ui_state == UIState.BUILD_PLACEMENT:
+		build_cancelled.emit()
+	world_selection_cleared.emit()
+	_refresh_terminal_stats()
+	_set_ui_state(UIState.TERMINAL)
 
 
 func _refresh_terminal_stats() -> void:
@@ -571,21 +611,17 @@ func _on_toggle_fps_pressed() -> void:
 
 
 func _on_build_toggle_pressed() -> void:
-	if not _active_build_room.is_empty():
+	if ui_state == UIState.BUILD_PLACEMENT:
 		build_cancelled.emit()
+		_set_ui_state(UIState.NONE)
+		return
+	if ui_state == UIState.BUILD_MENU:
+		_set_ui_state(UIState.NONE)
 		return
 
-	var will_open: bool = not _build_drawer.visible
-	close_overlays()
-	if will_open:
-		_build_drawer.visible = true
-		_rebuild_drawer_cards()
-	_sync_build_button_icon()
-
-
-func _sync_build_button_icon() -> void:
-	var active: bool = (not _active_build_room.is_empty()) or _build_drawer.visible
-	_build_toggle_btn.icon = _icon_close if active else _icon_hammer
+	world_selection_cleared.emit()
+	_rebuild_drawer_cards()
+	_set_ui_state(UIState.BUILD_MENU)
 
 
 func _rebuild_drawer_cards() -> void:
@@ -669,7 +705,6 @@ func _rebuild_drawer_cards() -> void:
 		tag_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vbox.add_child(tag_lbl)
 
-		# Price strip at bottom of card
 		var price_strip := PanelContainer.new()
 		price_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var ps := StyleBoxFlat.new()

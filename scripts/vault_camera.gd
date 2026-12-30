@@ -37,6 +37,7 @@ var _hold_candidate: Node2D = null
 var _hold_elapsed: float = 0.0
 var _hold_screen_pos: Vector2 = Vector2.ZERO
 var _is_dragging_dweller: bool = false
+var _suppress_tap_until_ms: int = 0
 
 
 func _ready() -> void:
@@ -50,6 +51,12 @@ func _ready() -> void:
 func focus_on(world_pos: Vector2) -> void:
 	_target_position = world_pos
 	_target_zoom = clampf(maxf(_target_zoom, 1.05), min_zoom, max_zoom)
+	_clamp_target_position()
+
+
+func set_dynamic_bottom(bottom_y: float) -> void:
+	var clamped_bottom: float = clampf(bottom_y, 920.0, 2060.0)
+	world_bounds.size.y = maxf(680.0, clamped_bottom - world_bounds.position.y)
 	_clamp_target_position()
 
 
@@ -98,6 +105,13 @@ func _cancel_hold() -> void:
 	_hold_elapsed = 0.0
 
 
+func _emit_world_tap(screen_pos: Vector2) -> void:
+	if Time.get_ticks_msec() < _suppress_tap_until_ms:
+		return
+	get_viewport().set_input_as_handled()
+	world_tapped.emit(_screen_to_world(screen_pos))
+
+
 func _handle_screen_touch(event: InputEventScreenTouch) -> void:
 	if event.pressed:
 		_touch_points[event.index] = event.position
@@ -112,6 +126,7 @@ func _handle_screen_touch(event: InputEventScreenTouch) -> void:
 			_tap_invalidated = true
 			if _is_dragging_dweller:
 				_is_dragging_dweller = false
+				_suppress_tap_until_ms = Time.get_ticks_msec() + 200
 				dweller_drag_ended.emit(Vector2(-99999.0, -99999.0))
 			_cancel_hold()
 			if _touch_points.size() == 2:
@@ -124,11 +139,13 @@ func _handle_screen_touch(event: InputEventScreenTouch) -> void:
 			if _is_dragging_dweller:
 				_is_dragging_dweller = false
 				_cancel_hold()
+				_suppress_tap_until_ms = Time.get_ticks_msec() + 200
+				get_viewport().set_input_as_handled()
 				dweller_drag_ended.emit(_screen_to_world(event.position))
 			else:
 				_cancel_hold()
 				if not _tap_invalidated and _tap_max_dist <= TAP_DRAG_THRESHOLD_PX:
-					world_tapped.emit(_screen_to_world(event.position))
+					_emit_world_tap(event.position)
 
 
 func _handle_screen_drag(event: InputEventScreenDrag) -> void:
@@ -173,11 +190,13 @@ func _handle_mouse_button(event: InputEventMouseButton) -> void:
 			if _is_dragging_dweller:
 				_is_dragging_dweller = false
 				_cancel_hold()
+				_suppress_tap_until_ms = Time.get_ticks_msec() + 200
+				get_viewport().set_input_as_handled()
 				dweller_drag_ended.emit(_screen_to_world(event.position))
 			else:
 				_cancel_hold()
 				if _mouse_max_dist <= TAP_DRAG_THRESHOLD_PX:
-					world_tapped.emit(_screen_to_world(event.position))
+					_emit_world_tap(event.position)
 	elif event.button_index == MOUSE_BUTTON_MIDDLE:
 		_is_mouse_dragging = event.pressed
 	elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:

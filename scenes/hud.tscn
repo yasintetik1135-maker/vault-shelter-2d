@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://scripts/hud.gd" id="1_hud"]
 [ext_resource type="Texture2D" path="res://assets/sprites/icon_energy.png" id="2_energy"]
@@ -13,6 +13,8 @@
 [ext_resource type="Texture2D" path="res://assets/sprites/icon_upgrade.png" id="11_upg"]
 [ext_resource type="Texture2D" path="res://assets/sprites/icon_trash.png" id="12_trash"]
 [ext_resource type="Texture2D" path="res://assets/sprites/icon_close.png" id="13_close"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icon_inventory.png" id="14_inv"]
+[ext_resource type="Texture2D" path="res://assets/sprites/icon_expedition.png" id="15_exp"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_glass_pill"]
 content_margin_left = 10.0
@@ -227,7 +229,12 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 
-[node name="DwellerBadgeBtn" type="Button" parent="SafeAreaMargin/RootVBox/TopFloatingRow"]
+[node name="LeftTopVBox" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/TopFloatingRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="DwellerBadgeBtn" type="Button" parent="SafeAreaMargin/RootVBox/TopFloatingRow/LeftTopVBox"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(188, 44)
 layout_mode = 2
@@ -235,7 +242,7 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_glass_pill")
 theme_override_styles/hover = SubResource("StyleBoxFlat_glass_pill_hover")
 theme_override_styles/pressed = SubResource("StyleBoxFlat_glass_pill_hover")
 
-[node name="BadgeHBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopFloatingRow/DwellerBadgeBtn"]
+[node name="BadgeHBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/TopFloatingRow/LeftTopVBox/DwellerBadgeBtn"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -246,7 +253,7 @@ mouse_filter = 2
 theme_override_constants/separation = 8
 alignment = 1
 
-[node name="DwIcon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopFloatingRow/DwellerBadgeBtn/BadgeHBox"]
+[node name="DwIcon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopFloatingRow/LeftTopVBox/DwellerBadgeBtn/BadgeHBox"]
 texture_filter = 1
 custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
@@ -256,7 +263,7 @@ texture = ExtResource("6_dwellers")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="DwellersValue" type="Label" parent="SafeAreaMargin/RootVBox/TopFloatingRow/DwellerBadgeBtn/BadgeHBox"]
+[node name="DwellersValue" type="Label" parent="SafeAreaMargin/RootVBox/TopFloatingRow/LeftTopVBox/DwellerBadgeBtn/BadgeHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
@@ -264,14 +271,14 @@ theme_override_colors/font_color = Color(0.84, 0.98, 0.87, 1)
 theme_override_font_sizes/font_size = 17
 text = "4/6"
 
-[node name="Div" type="ColorRect" parent="SafeAreaMargin/RootVBox/TopFloatingRow/DwellerBadgeBtn/BadgeHBox"]
+[node name="Div" type="ColorRect" parent="SafeAreaMargin/RootVBox/TopFloatingRow/LeftTopVBox/DwellerBadgeBtn/BadgeHBox"]
 custom_minimum_size = Vector2(2, 22)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 color = Color(0.28, 0.72, 0.42, 0.55)
 
-[node name="HapIcon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopFloatingRow/DwellerBadgeBtn/BadgeHBox"]
+[node name="HapIcon" type="TextureRect" parent="SafeAreaMargin/RootVBox/TopFloatingRow/LeftTopVBox/DwellerBadgeBtn/BadgeHBox"]
 texture_filter = 1
 custom_minimum_size = Vector2(24, 24)
 layout_mode = 2
@@ -281,13 +288,26 @@ texture = ExtResource("7_hap")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="HappinessValue" type="Label" parent="SafeAreaMargin/RootVBox/TopFloatingRow/DwellerBadgeBtn/BadgeHBox"]
+[node name="HappinessValue" type="Label" parent="SafeAreaMargin/RootVBox/TopFloatingRow/LeftTopVBox/DwellerBadgeBtn/BadgeHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.45, 0.96, 0.58, 1)
 theme_override_font_sizes/font_size = 17
 text = "%84"
+
+[node name="ExpeditionBadgeBtn" type="Button" parent="SafeAreaMargin/RootVBox/TopFloatingRow/LeftTopVBox"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(188, 36)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.98, 0.65, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_glass_pill")
+theme_override_styles/hover = SubResource("StyleBoxFlat_glass_pill_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_glass_pill_hover")
+text = "KEŞİFTE (1)"
+icon = ExtResource("15_exp")
 
 [node name="LeftSpacer" type="Control" parent="SafeAreaMargin/RootVBox/TopFloatingRow"]
 layout_mode = 2
@@ -656,7 +676,7 @@ text = "Sakin: 4/6 • Mutluluk: %84 • Oda: 4 • Depo: 10"
 
 [node name="TermOpenDwellersBtn" type="Button" parent="SafeAreaMargin/RootVBox/CenterArea/TerminalMenuPanel/TermVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 42)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.98, 0.86, 1)
 theme_override_font_sizes/font_size = 14
@@ -664,14 +684,249 @@ theme_override_styles/normal = SubResource("StyleBoxFlat_action_upg")
 text = "SAKİN LİSTESİNİ AÇ"
 icon = ExtResource("6_dwellers")
 
+[node name="TermOpenInventoryBtn" type="Button" parent="SafeAreaMargin/RootVBox/CenterArea/TerminalMenuPanel/TermVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.86, 0.52, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_action_rush")
+text = "ENVANTER / DEPO"
+icon = ExtResource("14_inv")
+
 [node name="TermToggleFpsBtn" type="Button" parent="SafeAreaMargin/RootVBox/CenterArea/TerminalMenuPanel/TermVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 42)
+custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.98, 0.86, 1)
 theme_override_font_sizes/font_size = 14
 theme_override_styles/normal = SubResource("StyleBoxFlat_glass_pill")
 text = "FPS GÖSTERGESİ: AÇIK"
+
+[node name="InventoryPanel" type="PanelContainer" parent="SafeAreaMargin/RootVBox/CenterArea"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(490, 310)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_floating_panel")
+
+[node name="InvVBox" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/CenterArea/InventoryPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="InvHeader" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/CenterArea/InventoryPanel/InvVBox"]
+layout_mode = 2
+
+[node name="InventoryHeaderLabel" type="Label" parent="SafeAreaMargin/RootVBox/CenterArea/InventoryPanel/InvVBox/InvHeader"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.45, 0.96, 0.58, 1)
+theme_override_font_sizes/font_size = 16
+text = "SIĞINAK ENVANTERİ / DEPO"
+
+[node name="CloseInventoryBtn" type="Button" parent="SafeAreaMargin/RootVBox/CenterArea/InventoryPanel/InvVBox/InvHeader"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_action_close")
+icon = ExtResource("13_close")
+icon_alignment = 1
+
+[node name="InvScroll" type="ScrollContainer" parent="SafeAreaMargin/RootVBox/CenterArea/InventoryPanel/InvVBox"]
+custom_minimum_size = Vector2(0, 236)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="InventoryRows" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/CenterArea/InventoryPanel/InvVBox/InvScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="ExpeditionSetupPanel" type="PanelContainer" parent="SafeAreaMargin/RootVBox/CenterArea"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(440, 260)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_floating_panel")
+
+[node name="ExpSetupVBox" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionSetupPanel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ExpSetupTitle" type="Label" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionSetupPanel/ExpSetupVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.96, 0.58, 1)
+theme_override_font_sizes/font_size = 16
+text = "ÇORAK YÜZEY KEŞFİNE GÖNDER"
+
+[node name="ExpSetupInfo" type="Label" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionSetupPanel/ExpSetupVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.95, 0.9, 1)
+theme_override_font_sizes/font_size = 13
+text = "Sakin: KAYA • Silah: Yok • Kıyafet: Yok"
+autowrap_mode = 2
+
+[node name="StimRow" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionSetupPanel/ExpSetupVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="StimLbl" type="Label" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionSetupPanel/ExpSetupVBox/StimRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95, 0.6, 0.55, 1)
+theme_override_font_sizes/font_size = 14
+text = "Stimpack (Can Yeniler):"
+
+[node name="ExpStimDecBtn" type="Button" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionSetupPanel/ExpSetupVBox/StimRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 36)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_glass_pill")
+text = "-"
+
+[node name="ExpStimVal" type="Label" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionSetupPanel/ExpSetupVBox/StimRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.98, 0.93, 1)
+theme_override_font_sizes/font_size = 14
+text = "1 / 3"
+horizontal_alignment = 1
+
+[node name="ExpStimIncBtn" type="Button" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionSetupPanel/ExpSetupVBox/StimRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 36)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_glass_pill")
+text = "+"
+
+[node name="RadRow" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionSetupPanel/ExpSetupVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RadLbl" type="Label" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionSetupPanel/ExpSetupVBox/RadRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.95, 0.84, 0.45, 1)
+theme_override_font_sizes/font_size = 14
+text = "RadAway (Radyasyon Temizler):"
+
+[node name="ExpRadDecBtn" type="Button" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionSetupPanel/ExpSetupVBox/RadRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 36)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_glass_pill")
+text = "-"
+
+[node name="ExpRadVal" type="Label" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionSetupPanel/ExpSetupVBox/RadRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.98, 0.93, 1)
+theme_override_font_sizes/font_size = 14
+text = "1 / 2"
+horizontal_alignment = 1
+
+[node name="ExpRadIncBtn" type="Button" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionSetupPanel/ExpSetupVBox/RadRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(38, 36)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_glass_pill")
+text = "+"
+
+[node name="ExpSetupBtns" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionSetupPanel/ExpSetupVBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ExpStartBtn" type="Button" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionSetupPanel/ExpSetupVBox/ExpSetupBtns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.84, 1, 0.88, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_action_upg")
+text = "KEŞFE GÖNDER"
+icon = ExtResource("15_exp")
+
+[node name="ExpCancelBtn" type="Button" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionSetupPanel/ExpSetupVBox/ExpSetupBtns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(100, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.92, 0.86, 0.86, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_action_close")
+text = "İPTAL"
+
+[node name="ExpeditionLogPanel" type="PanelContainer" parent="SafeAreaMargin/RootVBox/CenterArea"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(520, 320)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_floating_panel")
+
+[node name="ExpLogVBox" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionLogPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ExpLogTop" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionLogPanel/ExpLogVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ExpLogHeader" type="Label" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionLogPanel/ExpLogVBox/ExpLogTop"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.45, 0.96, 0.58, 1)
+theme_override_font_sizes/font_size = 15
+text = "KEŞİF GÜNLÜĞÜ — KAYA"
+
+[node name="ExpNextBtn" type="Button" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionLogPanel/ExpLogVBox/ExpLogTop"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(72, 34)
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+theme_override_styles/normal = SubResource("StyleBoxFlat_glass_pill")
+text = "SONRAKİ"
+
+[node name="CloseExpLogBtn" type="Button" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionLogPanel/ExpLogVBox/ExpLogTop"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_action_close")
+icon = ExtResource("13_close")
+icon_alignment = 1
+
+[node name="ExpLogStatus" type="Label" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionLogPanel/ExpLogVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.8, 0.45, 1)
+theme_override_font_sizes/font_size = 12
+text = "CAN: 120/120 • RAD: %4 • STIM: 1 • RADAWAY: 1 • HURDA: +40 • EŞYA: 1"
+
+[node name="ExpLogScroll" type="ScrollContainer" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionLogPanel/ExpLogVBox"]
+custom_minimum_size = Vector2(0, 175)
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ExpLogRows" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionLogPanel/ExpLogVBox/ExpLogScroll"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="ExpActionBtn" type="Button" parent="SafeAreaMargin/RootVBox/CenterArea/ExpeditionLogPanel/ExpLogVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.88, 0.62, 1)
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("StyleBoxFlat_action_rush")
+text = "GERİ ÇAĞIR"
 
 [node name="BottomRow" type="HBoxContainer" parent="SafeAreaMargin/RootVBox"]
 layout_mode = 2
@@ -762,72 +1017,113 @@ icon_alignment = 1
 [node name="DwellerCardPanel" type="PanelContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost"]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(600, 0)
+custom_minimum_size = Vector2(620, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 8
 theme_override_styles/panel = SubResource("StyleBoxFlat_floating_panel")
 
-[node name="DwellerCardHBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel"]
+[node name="DwellerCardVBox" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DwellerCardHBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardVBox"]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="DwellerPortrait" type="TextureRect" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardHBox"]
+[node name="DwellerPortrait" type="TextureRect" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardVBox/DwellerCardHBox"]
 unique_name_in_owner = true
 texture_filter = 1
-custom_minimum_size = Vector2(54, 88)
+custom_minimum_size = Vector2(48, 76)
 layout_mode = 2
 size_flags_vertical = 4
 expand_mode = 1
 stretch_mode = 5
 
-[node name="DwellerLeftVBox" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardHBox"]
+[node name="DwellerLeftVBox" type="VBoxContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardVBox/DwellerCardHBox"]
 custom_minimum_size = Vector2(215, 0)
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 3
 
-[node name="DwellerNameLabel" type="Label" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardHBox/DwellerLeftVBox"]
+[node name="DwellerNameLabel" type="Label" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardVBox/DwellerCardHBox/DwellerLeftVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.96, 0.58, 1)
 theme_override_font_sizes/font_size = 16
 text = "KAYA"
 
-[node name="DwellerTaskLabel" type="Label" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardHBox/DwellerLeftVBox"]
+[node name="DwellerTaskLabel" type="Label" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardVBox/DwellerCardHBox/DwellerLeftVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.84, 0.9, 0.85, 1)
 theme_override_font_sizes/font_size = 12
 text = "Güç Jeneratörü"
 
-[node name="DwellerVitalsLabel" type="Label" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardHBox/DwellerLeftVBox"]
+[node name="DwellerVitalsLabel" type="Label" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardVBox/DwellerCardHBox/DwellerLeftVBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.95, 0.78, 0.44, 1)
 theme_override_font_sizes/font_size = 12
 text = "CAN: 120/120  •  MUT: %84  •  RAD: %0"
 
-[node name="DwellerHintLabel" type="Label" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardHBox/DwellerLeftVBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.56, 0.72, 0.6, 0.9)
-theme_override_font_sizes/font_size = 11
-text = "Taşımak için basılı tutup sürükle"
-
-[node name="DwellerStatsBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardHBox"]
+[node name="DwellerStatsBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardVBox/DwellerCardHBox"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
 theme_override_constants/separation = 8
 
-[node name="CloseDwellerButton" type="Button" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardHBox"]
+[node name="CloseDwellerButton" type="Button" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardVBox/DwellerCardHBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(40, 44)
+custom_minimum_size = Vector2(38, 40)
 layout_mode = 2
 size_flags_vertical = 4
 theme_override_styles/normal = SubResource("StyleBoxFlat_action_close")
 icon = ExtResource("13_close")
 icon_alignment = 1
+
+[node name="DwellerEquipRow" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DwEquipWeaponBtn" type="Button" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardVBox/DwellerEquipRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.96, 0.86, 0.52, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxFlat_glass_pill")
+text = "SİLAH: Yumruk"
+
+[node name="DwEquipOutfitBtn" type="Button" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardVBox/DwellerEquipRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.55, 0.94, 0.66, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxFlat_glass_pill")
+text = "KIYAFET: Tulum"
+
+[node name="DwUseStimBtn" type="Button" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardVBox/DwellerEquipRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 34)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.56, 0.52, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxFlat_action_del")
+text = "STIM (3)"
+
+[node name="DwUseRadBtn" type="Button" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/DwellerCardPanel/DwellerCardVBox/DwellerEquipRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(92, 34)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.88, 0.44, 1)
+theme_override_font_sizes/font_size = 11
+theme_override_styles/normal = SubResource("StyleBoxFlat_action_rush")
+text = "RAD (2)"
 
 [node name="BuildDrawer" type="PanelContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost"]
 unique_name_in_owner = true
@@ -855,6 +1151,7 @@ text = "İNŞA MENÜSÜ — Kurmak istediğin odayı seç (kazı bedeli derinli�
 custom_minimum_size = Vector2(0, 114)
 layout_mode = 2
 size_flags_horizontal = 3
+scroll_deadzone = 18
 vertical_scroll_mode = 0
 
 [node name="BuildCardsBox" type="HBoxContainer" parent="SafeAreaMargin/RootVBox/BottomRow/BottomCenterHost/BuildDrawer/BuildDrawerVBox/BuildCardsScroll"]

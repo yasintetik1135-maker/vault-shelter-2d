@@ -831,14 +831,162 @@ def gen_upgrade_overlays() -> None:
     lv3.save_png(OUT_DIR / "overlay_upgrade_lv3.png")
 
 
+def gen_room_medbay() -> None:
+    """4-frame 80x56 animated sprite sheet (320x56) for Medbay (Revir)."""
+    fw, fh = 80, 56
+    c = Canvas(fw * 4, fh)
+    c_med_g = (118, 204, 148, 255)
+    c_med_w = (206, 214, 212, 255)
+    for f in range(4):
+        ox = f * fw
+        draw_room_shell(c, ox, fw, fh, lamp_col=c_med_g, has_left_wall=False, has_right_wall=False)
+        # Steel hospital bed on left
+        c.rect(ox + 10, 34, 28, 5, C_SLATE_3)
+        c.rect(ox + 11, 32, 20, 3, c_med_w)
+        c.rect(ox + 31, 31, 6, 4, C_SLATE_4)
+        c.border(ox + 10, 32, 28, 7, C_OUTLINE)
+        c.vline(ox + 12, 39, 7, C_SLATE_4)
+        c.vline(ox + 35, 39, 7, C_SLATE_4)
+        # IV drip stand
+        c.vline(ox + 41, 20, 26, C_SLATE_4)
+        c.rect(ox + 39, 21, 5, 6, C_WATER_2)
+        c.border(ox + 39, 21, 5, 6, C_OUTLINE)
+        c.set_px(ox + 41, 23 + (f % 3), C_TERM_G2)
+        # Wall ECG vitals monitor (animated pulse)
+        c.rect(ox + 16, 17, 18, 11, C_SLATE_0)
+        c.border(ox + 16, 17, 18, 11, C_OUTLINE)
+        c.hline(ox + 18, 22, 14, C_OLIVE_0)
+        px = ox + 19 + f * 3
+        c.set_px(px, 20, C_TERM_G2)
+        c.set_px(px + 1, 23, C_TERM_G)
+        # Stimpack medicine cabinet on right with red cross
+        c.rect(ox + 50, 18, 20, 28, C_SLATE_2)
+        c.border(ox + 50, 18, 20, 28, C_OUTLINE)
+        c.rect(ox + 53, 21, 14, 12, c_med_w)
+        c.border(ox + 53, 21, 14, 12, C_OUTLINE)
+        c.rect(ox + 59, 23, 2, 8, C_WARN_R)
+        c.rect(ox + 56, 26, 8, 2, C_WARN_R)
+        c.rect(ox + 53, 36, 14, 7, C_SLATE_1)
+        c.set_px(ox + 56, 39, C_TERM_G2 if f % 2 == 0 else C_TERM_G)
+        c.set_px(ox + 62, 39, C_WARN_R if f == 2 else C_RUST_0)
+    c.save_png(OUT_DIR / "room_medbay_sheet.png")
+
+
+def gen_room_science() -> None:
+    """4-frame 80x56 animated sprite sheet (320x56) for Science Lab (Bilim Laboratuvarı)."""
+    fw, fh = 80, 56
+    c = Canvas(fw * 4, fh)
+    c_sci_l = (162, 216, 134, 255)
+    for f in range(4):
+        ox = f * fw
+        draw_room_shell(c, ox, fw, fh, lamp_col=c_sci_l, has_left_wall=False, has_right_wall=False)
+        # Lab distillation bench on left
+        c.rect(ox + 10, 32, 32, 14, C_SLATE_2)
+        c.border(ox + 10, 32, 32, 14, C_OUTLINE)
+        c.hline(ox + 11, 33, 30, C_SLATE_4)
+        # Glowing green & amber chemical flasks with rising bubbles
+        for idx, fx in enumerate((ox + 14, ox + 24, ox + 33)):
+            col = C_TERM_G2 if idx != 1 else C_TUNG_2
+            c.rect(fx, 24, 6, 8, C_SLATE_0)
+            c.rect(fx + 1, 27, 4, 4, col)
+            c.border(fx, 24, 6, 8, C_OUTLINE)
+            c.rect(fx + 2, 21, 2, 3, C_SLATE_4)
+            by = 29 - ((f + idx) % 3)
+            c.set_px(fx + 2 + (idx % 2), by, (230, 255, 220, 255))
+        # Overhead glass tube connecting flasks
+        c.hline(ox + 16, 19, 20, C_WATER_2)
+        c.vline(ox + 16, 19, 3, C_WATER_2)
+        c.vline(ox + 35, 19, 3, C_WATER_2)
+        # Radiation analyzer terminal on right
+        c.rect(ox + 48, 20, 22, 26, C_SLATE_2)
+        c.border(ox + 48, 20, 22, 26, C_OUTLINE)
+        c.rect(ox + 51, 23, 16, 10, C_SLATE_0)
+        c.rect(ox + 52, 24, 14, 8, (26, 48, 30, 255))
+        # Animated rad scanner bars
+        for b in range(4):
+            bh = 2 + ((f + b) % 4)
+            c.rect(ox + 53 + b * 3, 31 - bh, 2, bh, C_TERM_G2 if b < 3 else C_TUNG_2)
+        c.set_px(ox + 53, 37, C_TERM_G2 if f % 2 == 0 else C_OLIVE_0)
+        c.set_px(ox + 58, 37, C_TUNG_2 if f in (1, 2) else C_TUNG_0)
+        c.set_px(ox + 63, 37, C_WATER_3 if f == 3 else C_WATER_0)
+    c.save_png(OUT_DIR / "room_science_sheet.png")
+
+
+def gen_raider_sheet() -> None:
+    """8-frame 16x28 pixel-art Wasteland Raider (128x28): 0-1 Idle, 2-5 Walk/Charge, 6-7 Attack/Shoot."""
+    fw, fh = 16, 28
+    c = Canvas(fw * 8, fh)
+    c_armor = (44, 34, 32, 255)
+    c_armor_d = (26, 20, 20, 255)
+    c_bandana = (168, 44, 38, 255)
+    c_spike = (138, 144, 152, 255)
+    for f in range(8):
+        ox = f * fw
+        is_atk = f in (6, 7)
+        bob = 1 if f in (1, 3, 5, 7) else 0
+        c.rect(ox + 4, 26, 8, 2, (8, 8, 10, 140))
+
+        if f in (0, 1, 6, 7):
+            l_leg, r_leg = (4, 20), (10, 20)
+        elif f == 2:
+            l_leg, r_leg = (4, 19), (10, 20)
+        elif f == 3:
+            l_leg, r_leg = (6, 20), (8, 19)
+        elif f == 4:
+            l_leg, r_leg = (10, 19), (4, 20)
+        else:
+            l_leg, r_leg = (8, 20), (6, 19)
+
+        for lx, ly in (l_leg, r_leg):
+            c.rect(ox + lx, ly, 3, 4, c_armor_d)
+            c.rect(ox + lx, ly + 4, 3, 2, C_OUTLINE)
+            c.border(ox + lx - 1, ly, 4, 7, C_OUTLINE)
+
+        ty = 11 + bob
+        c.rect(ox + 4, ty, 8, 9, c_armor)
+        c.vline(ox + 4, ty, 9, c_armor_d)
+        c.hline(ox + 4, ty + 6, 8, C_RUST_1)
+        c.border(ox + 3, ty - 1, 10, 11, C_OUTLINE)
+        # Shoulder spikes
+        c.set_px(ox + 3, ty - 1, c_spike)
+        c.set_px(ox + 12, ty - 1, c_spike)
+
+        if is_atk:
+            c.rect(ox + 2, ty + 2, 3, 4, c_armor_d)
+            c.rect(ox + 10, ty + 2, 4, 3, c_armor)
+            # Scrap rifle barrel aimed right
+            c.hline(ox + 10, ty + 2, 6, C_SLATE_4)
+            c.hline(ox + 10, ty + 3, 5, C_OUTLINE)
+            if f == 7:
+                c.rect(ox + 14, ty + 1, 2, 3, C_TUNG_3)
+        else:
+            arm_l = -1 if f == 2 else (1 if f == 4 else 0)
+            c.rect(ox + 2, ty + 1 + arm_l, 2, 6, c_armor_d)
+            c.rect(ox + 12, ty + 1 - arm_l, 2, 6, c_armor)
+            c.hline(ox + 11, ty + 5 - arm_l, 4, C_SLATE_4)
+
+        hy = 3 + bob
+        c.rect(ox + 5, hy, 6, 7, C_SKIN_0)
+        c.border(ox + 4, hy - 1, 8, 9, C_OUTLINE)
+        # Mohawk / dark helmet + red raider bandana
+        c.rect(ox + 6, hy - 2, 4, 3, c_bandana)
+        c.rect(ox + 5, hy + 4, 6, 2, c_bandana)
+        # Glowing amber goggles
+        c.set_px(ox + 7, hy + 2, C_TUNG_2)
+        c.set_px(ox + 10, hy + 2, C_TUNG_2)
+
+    c.save_png(OUT_DIR / "raider_sheet.png")
+
+
 def gen_dweller_sheets() -> None:
-    """14-frame 16x28 sprite sheets (224x28):
+    """16-frame 16x28 sprite sheets (256x28):
     0-1: Idle breathe
     2-5: Walk cycle
     6-7: Work (holding wrench/tool)
     8-9: Dragged / Picked up (dangling kicking legs & waving arms)
     10-11: Extinguish Fire (leaning forward holding bright red fire extinguisher)
     12-13: Cheer (arms raised overhead & joyful hop)
+    14-15: Combat (aiming weapon forward with muzzle flash on frame 15)
     """
     variants = [
         ("dweller_sheet_0.png", (52, 38, 28, 255), C_OLIVE_1, C_OLIVE_0, C_TUNG_1),
@@ -851,22 +999,21 @@ def gen_dweller_sheets() -> None:
     c_ext_red = (212, 46, 40, 255)
     c_ext_hi = (242, 108, 92, 255)
     for fname, hair, suit, suit_d, trim in variants:
-        c = Canvas(fw * 14, fh)
-        for f in range(14):
+        c = Canvas(fw * 16, fh)
+        for f in range(16):
             ox = f * fw
             is_drag = f in (8, 9)
             is_cheer = f in (12, 13)
             is_work = f in (6, 7)
             is_fire = f in (10, 11)
+            is_combat = f in (14, 15)
 
             hop = -2 if f == 13 else (-1 if f == 8 else 0)
-            bob = (1 if f in (1, 3, 5, 7, 11) else 0) + hop
+            bob = (1 if f in (1, 3, 5, 7, 11, 15) else 0) + hop
 
-            # Ground shadow (omitted when dangling in air)
             if not is_drag:
                 c.rect(ox + 4, 26, 8, 2, (8, 8, 10, 140))
 
-            # Leg positions per animation state
             if f in (0, 1, 6, 7):
                 l_leg, r_leg = (5, 20), (9, 20)
             elif f == 2:
@@ -878,15 +1025,12 @@ def gen_dweller_sheets() -> None:
             elif f == 5:
                 l_leg, r_leg = (8, 20), (6, 19)
             elif f == 8:
-                # Dangling kicking legs (left kicked out, right tucked)
                 l_leg, r_leg = (3, 18), (9, 20)
             elif f == 9:
                 l_leg, r_leg = (5, 20), (11, 18)
-            elif f in (10, 11):
-                # Braced firefighter stance
+            elif f in (10, 11, 14, 15):
                 l_leg, r_leg = (4, 20), (10, 20)
             else:
-                # Cheer hop
                 l_leg, r_leg = (5, 20 + hop), (9, 20 + hop)
 
             for lx, ly in (l_leg, r_leg):
@@ -894,9 +1038,8 @@ def gen_dweller_sheets() -> None:
                 c.rect(ox + lx, ly + 4, 3, 2, C_ROCK_0)
                 c.border(ox + lx - 1, ly, 4, 7, C_OUTLINE)
 
-            # Torso
             ty = 11 + bob
-            lean_x = 1 if is_fire else 0
+            lean_x = 1 if (is_fire or is_combat) else 0
             c.rect(ox + 4 + lean_x, ty, 8, 9, suit)
             c.vline(ox + 4 + lean_x, ty, 9, suit_d)
             c.vline(ox + 11 + lean_x, ty, 9, suit_d)
@@ -905,45 +1048,44 @@ def gen_dweller_sheets() -> None:
             c.vline(ox + 7 + lean_x, ty + 1, 5, trim)
             c.border(ox + 3 + lean_x, ty - 1, 10, 11, C_OUTLINE)
 
-            # Arms & Props per state
             if is_cheer:
-                # Both arms raised high!
                 c.rect(ox + 2, ty - 4, 2, 7, suit_d)
                 c.set_px(ox + 2, ty - 5, C_SKIN_1)
                 c.rect(ox + 12, ty - 4, 2, 7, suit)
                 c.set_px(ox + 13, ty - 5, C_SKIN_1)
             elif is_drag:
-                # Arms flailing out to sides
                 flail = -1 if f == 8 else 1
                 c.rect(ox + 1, ty + 1 + flail, 3, 3, suit_d)
                 c.set_px(ox + 1, ty + 2 + flail, C_SKIN_1)
                 c.rect(ox + 12, ty + 1 - flail, 3, 3, suit)
                 c.set_px(ox + 14, ty + 2 - flail, C_SKIN_1)
             elif is_work:
-                # Left arm steady, right arm swinging silver wrench/tool forward
                 c.rect(ox + 2, ty + 1, 2, 6, suit_d)
                 c.set_px(ox + 2, ty + 7, C_SKIN_0)
                 wy = ty + (0 if f == 6 else 3)
                 c.rect(ox + 11, wy, 3, 3, suit)
                 c.set_px(ox + 13, wy + 1, C_SKIN_1)
-                # Metallic wrench
                 c.rect(ox + 13, wy - 2, 2, 5, C_SLATE_5)
                 c.set_px(ox + 14, wy - 3, C_TUNG_2)
             elif is_fire:
-                # Holding bright RED pixel fire extinguisher aimed right!
                 c.rect(ox + 2 + lean_x, ty + 2, 3, 4, suit_d)
                 c.rect(ox + 10 + lean_x, ty + 2, 3, 3, suit)
-                # Red extinguisher cylinder held in front
                 ex = ox + 9 + lean_x
                 ey = ty + 1
                 c.rect(ex, ey, 4, 8, c_ext_red)
                 c.vline(ex + 1, ey + 1, 6, c_ext_hi)
                 c.border(ex - 1, ey - 1, 6, 10, C_OUTLINE)
-                # Nozzle hose pointing right
                 c.hline(ex + 3, ey, 3, C_SLATE_5)
                 c.set_px(ex + 5, ey + (0 if f == 10 else 1), C_WATER_3)
+            elif is_combat:
+                c.rect(ox + 2 + lean_x, ty + 2, 3, 4, suit_d)
+                c.rect(ox + 10 + lean_x, ty + 2, 3, 3, suit)
+                # Weapon aimed forward
+                c.hline(ox + 10 + lean_x, ty + 2, 5, C_SLATE_5)
+                c.hline(ox + 10 + lean_x, ty + 3, 4, C_OUTLINE)
+                if f == 15:
+                    c.rect(ox + 14, ty + 1, 2, 3, C_TUNG_3)
             else:
-                # Standard idle / walk arm swing
                 arm_l = -1 if f == 2 else (1 if f == 4 else 0)
                 arm_r = -arm_l
                 c.rect(ox + 2, ty + 1 + arm_l, 2, 6, suit_d)
@@ -951,7 +1093,6 @@ def gen_dweller_sheets() -> None:
                 c.rect(ox + 12, ty + 1 + arm_r, 2, 6, suit)
                 c.set_px(ox + 13, ty + 7 + arm_r, C_SKIN_1)
 
-            # Head
             hy = 3 + bob
             c.rect(ox + 5 + lean_x, hy, 6, 7, C_SKIN_1)
             c.vline(ox + 5 + lean_x, hy + 1, 5, C_SKIN_0)
@@ -963,6 +1104,102 @@ def gen_dweller_sheets() -> None:
             c.set_px(ox + 10 + lean_x, hy + 3, C_OUTLINE)
 
         c.save_png(OUT_DIR / fname)
+
+
+def gen_phase3_item_icons() -> None:
+    """16x16 dark-metal framed pixel icons for Phase 3 weapons, outfits, meds, and rooms."""
+    def box(border_col: tuple[int, int, int, int]) -> Canvas:
+        ic = Canvas(16, 16)
+        ic.rect(1, 1, 14, 14, C_SLATE_1)
+        ic.border(0, 0, 16, 16, C_OUTLINE)
+        ic.border(1, 1, 14, 14, border_col)
+        return ic
+
+    # Weapons
+    ic = box(C_RUST_2)  # Paslı Boru
+    for i in range(8):
+        ic.set_px(4 + i, 11 - i, C_RUST_2)
+        ic.set_px(5 + i, 11 - i, C_RUST_1)
+    ic.rect(10, 3, 3, 3, C_SLATE_4)
+    ic.save_png(OUT_DIR / "item_pipe.png")
+
+    ic = box(C_SLATE_4)  # 10mm Tabanca
+    ic.rect(4, 5, 8, 3, C_SLATE_4)
+    ic.hline(4, 5, 8, C_SLATE_5)
+    ic.rect(5, 8, 3, 4, C_RUST_1)
+    ic.save_png(OUT_DIR / "item_pistol.png")
+
+    ic = box(C_TUNG_1)  # Pompalı Tüfek
+    ic.hline(3, 6, 10, C_SLATE_5)
+    ic.hline(3, 7, 9, C_SLATE_3)
+    ic.rect(3, 8, 4, 3, C_RUST_2)
+    ic.rect(8, 8, 3, 2, C_RUST_1)
+    ic.save_png(OUT_DIR / "item_shotgun.png")
+
+    ic = box(C_TERM_G2)  # Lazer Tüfeği
+    ic.rect(3, 6, 10, 3, C_OLIVE_2)
+    ic.hline(4, 7, 8, C_TERM_G2)
+    ic.rect(3, 9, 3, 3, C_SLATE_3)
+    ic.set_px(13, 7, C_TUNG_3)
+    ic.save_png(OUT_DIR / "item_laser.png")
+
+    # Outfits (colored torso silhouette)
+    outfits = [
+        ("item_suit_engineer.png", C_TUNG_1, C_RUST_1, C_TUNG_2),
+        ("item_suit_scout.png", C_WATER_2, C_WATER_1, C_SLATE_5),
+        ("item_suit_chef.png", C_OLIVE_2, C_OLIVE_1, (220, 224, 218, 255)),
+        ("item_suit_armor.png", C_SLATE_4, C_SLATE_3, C_RUST_2),
+        ("item_suit_lucky.png", C_TERM_A, (94, 68, 42, 255), C_TUNG_3),
+    ]
+    for fname, bcol, main_c, trim_c in outfits:
+        ic = box(bcol)
+        ic.rect(4, 4, 8, 8, main_c)
+        ic.rect(3, 5, 2, 5, main_c)
+        ic.rect(11, 5, 2, 5, main_c)
+        ic.vline(8, 5, 6, trim_c)
+        ic.hline(5, 9, 6, C_OUTLINE)
+        ic.save_png(OUT_DIR / fname)
+
+    # Meds: Stimpack & RadAway
+    ic = box(C_WARN_R)
+    ic.rect(6, 4, 4, 8, (214, 220, 218, 255))
+    ic.rect(7, 6, 2, 4, C_WARN_R)
+    ic.vline(8, 2, 2, C_SLATE_5)
+    ic.hline(6, 12, 4, C_SLATE_4)
+    ic.save_png(OUT_DIR / "item_stimpak.png")
+
+    ic = box(C_TERM_G2)
+    ic.rect(4, 4, 8, 8, C_TUNG_1)
+    ic.rect(5, 5, 6, 6, C_TUNG_2)
+    ic.rect(7, 6, 2, 4, C_OUTLINE)
+    ic.hline(6, 3, 4, C_SLATE_4)
+    ic.save_png(OUT_DIR / "item_radaway.png")
+
+    # Room & HUD icons for Phase 3
+    ic = box(C_TERM_G)  # Medbay icon
+    ic.rect(7, 4, 2, 8, C_WARN_R)
+    ic.rect(4, 7, 8, 2, C_WARN_R)
+    ic.save_png(OUT_DIR / "icon_medbay.png")
+
+    ic = box(C_TERM_G2)  # Science icon
+    ic.rect(6, 3, 4, 3, C_SLATE_4)
+    ic.rect(4, 6, 8, 6, C_TERM_G)
+    ic.rect(5, 8, 6, 3, C_TERM_G2)
+    ic.save_png(OUT_DIR / "icon_science.png")
+
+    ic = box(C_TERM_G2)  # Expedition compass icon
+    ic.circle(8, 8, 4, C_SLATE_2, C_TERM_G2)
+    ic.set_px(8, 6, C_TUNG_2)
+    ic.set_px(8, 8, C_TERM_G2)
+    ic.set_px(8, 10, C_WARN_R)
+    ic.save_png(OUT_DIR / "icon_expedition.png")
+
+    ic = box(C_TUNG_2)  # Inventory pack icon
+    ic.rect(4, 5, 8, 8, C_OLIVE_1)
+    ic.border(4, 5, 8, 8, C_OUTLINE)
+    ic.hline(5, 7, 6, C_TUNG_2)
+    ic.rect(6, 3, 4, 2, C_SLATE_4)
+    ic.save_png(OUT_DIR / "icon_inventory.png")
 
 
 def gen_phase2_fx() -> None:
@@ -1205,9 +1442,13 @@ def main() -> int:
     gen_room_hydroponics()
     gen_room_living()
     gen_room_storage()
+    gen_room_medbay()
+    gen_room_science()
     gen_upgrade_overlays()
+    gen_raider_sheet()
     gen_dweller_sheets()
     gen_phase2_fx()
+    gen_phase3_item_icons()
     gen_light_textures()
     gen_hud_icons()
 

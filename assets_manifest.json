@@ -52,6 +52,24 @@
     { "path": "assets/sprites/icon_rush.png", "category": "hud_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
     { "path": "assets/sprites/icon_upgrade.png", "category": "hud_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
     { "path": "assets/sprites/icon_trash.png", "category": "hud_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
-    { "path": "assets/sprites/icon_close.png", "category": "hud_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" }
+    { "path": "assets/sprites/icon_close.png", "category": "hud_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/room_medbay_sheet.png", "category": "vault_room_anim", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/room_science_sheet.png", "category": "vault_room_anim", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/raider_sheet.png", "category": "enemy_anim", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/item_pipe.png", "category": "item_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/item_pistol.png", "category": "item_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/item_shotgun.png", "category": "item_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/item_laser.png", "category": "item_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/item_suit_engineer.png", "category": "item_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/item_suit_scout.png", "category": "item_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/item_suit_chef.png", "category": "item_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/item_suit_armor.png", "category": "item_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/item_suit_lucky.png", "category": "item_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/item_stimpak.png", "category": "item_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/item_radaway.png", "category": "item_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/icon_medbay.png", "category": "hud_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/icon_science.png", "category": "hud_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/icon_expedition.png", "category": "hud_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" },
+    { "path": "assets/sprites/icon_inventory.png", "category": "hud_icon", "license": "CC0-1.0", "source": "procedural-pixel-art" }
   ]
 }

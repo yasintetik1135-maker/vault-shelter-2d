@@ -1,8 +1,7 @@
 extends CanvasLayer
 
-## Fallout Shelter / Retro Green Terminal HUD (v0.3.3-ui-state-fix).
-## Central UIState machine prevents periodic HUD refreshes from hijacking open menus
-## and guarantees Hammer/X icon synchronization across every state transition.
+## Fallout Shelter / Retro Green Terminal HUD (v0.4.0-phase3-expedition).
+## Central UIState machine + Inventory, Equipment/Med 1-tap Dweller Card, and Wasteland Expedition modals.
 
 signal build_room_chosen(room_id: String)
 signal build_cancelled()
@@ -11,6 +10,13 @@ signal rush_requested()
 signal demolish_requested()
 signal world_selection_cleared()
 signal dweller_focus_requested(dweller: PixelDweller)
+signal equip_weapon_requested(dweller: PixelDweller)
+signal equip_outfit_requested(dweller: PixelDweller)
+signal use_stimpak_requested(dweller: PixelDweller)
+signal use_radaway_requested(dweller: PixelDweller)
+signal start_expedition_requested(dweller: PixelDweller, stim_count: int, rad_count: int)
+signal recall_expedition_requested(exp_idx: int)
+signal collect_expedition_requested(exp_idx: int)
 
 enum UIState {
 	NONE,
@@ -20,10 +26,14 @@ enum UIState {
 	BUILD_PLACEMENT,
 	TERMINAL,
 	DWELLER_LIST,
+	INVENTORY,
+	EXPEDITION_SETUP,
+	EXPEDITION_LOG,
 }
 
 @onready var _safe_margin: MarginContainer = $SafeAreaMargin
 @onready var _dweller_badge_btn: Button = %DwellerBadgeBtn
+@onready var _expedition_badge_btn: Button = %ExpeditionBadgeBtn
 @onready var _dwellers_label: Label = %DwellersValue
 @onready var _happiness_label: Label = %HappinessValue
 
@@ -52,8 +62,33 @@ enum UIState {
 @onready var _term_panel: PanelContainer = %TerminalMenuPanel
 @onready var _term_stats_label: Label = %TermStatsLabel
 @onready var _term_open_dwellers_btn: Button = %TermOpenDwellersBtn
+@onready var _term_open_inventory_btn: Button = %TermOpenInventoryBtn
 @onready var _term_toggle_fps_btn: Button = %TermToggleFpsBtn
 @onready var _close_term_btn: Button = %CloseTermBtn
+
+@onready var _inv_panel: PanelContainer = %InventoryPanel
+@onready var _inv_header_lbl: Label = %InventoryHeaderLabel
+@onready var _inv_rows: VBoxContainer = %InventoryRows
+@onready var _close_inv_btn: Button = %CloseInventoryBtn
+
+@onready var _exp_setup_panel: PanelContainer = %ExpeditionSetupPanel
+@onready var _exp_setup_info: Label = %ExpSetupInfo
+@onready var _exp_stim_dec_btn: Button = %ExpStimDecBtn
+@onready var _exp_stim_val: Label = %ExpStimVal
+@onready var _exp_stim_inc_btn: Button = %ExpStimIncBtn
+@onready var _exp_rad_dec_btn: Button = %ExpRadDecBtn
+@onready var _exp_rad_val: Label = %ExpRadVal
+@onready var _exp_rad_inc_btn: Button = %ExpRadIncBtn
+@onready var _exp_start_btn: Button = %ExpStartBtn
+@onready var _exp_cancel_btn: Button = %ExpCancelBtn
+
+@onready var _exp_log_panel: PanelContainer = %ExpeditionLogPanel
+@onready var _exp_log_header: Label = %ExpLogHeader
+@onready var _exp_next_btn: Button = %ExpNextBtn
+@onready var _close_exp_log_btn: Button = %CloseExpLogBtn
+@onready var _exp_log_status: Label = %ExpLogStatus
+@onready var _exp_log_rows: VBoxContainer = %ExpLogRows
+@onready var _exp_action_btn: Button = %ExpActionBtn
 
 @onready var _build_drawer: PanelContainer = %BuildDrawer
 @onready var _build_cards_box: HBoxContainer = %BuildCardsBox
@@ -75,10 +110,19 @@ enum UIState {
 @onready var _dw_vitals_lbl: Label = %DwellerVitalsLabel
 @onready var _dw_stats_box: HBoxContainer = %DwellerStatsBox
 @onready var _dw_close_btn: Button = %CloseDwellerButton
+@onready var _dw_equip_row: HBoxContainer = %DwellerEquipRow
+@onready var _dw_equip_wpn_btn: Button = %DwEquipWeaponBtn
+@onready var _dw_equip_out_btn: Button = %DwEquipOutfitBtn
+@onready var _dw_use_stim_btn: Button = %DwUseStimBtn
+@onready var _dw_use_rad_btn: Button = %DwUseRadBtn
 
 var ui_state: UIState = UIState.NONE
 var _inspected_room: VaultRoom = null
 var _inspected_dweller: PixelDweller = null
+var _setup_exp_dweller: PixelDweller = null
+var _setup_stim_count: int = 1
+var _setup_rad_count: int = 0
+var _active_exp_idx: int = 0
 
 var _fps_timer: float = 0.0
 var _toast_timer: float = 0.0
@@ -102,6 +146,8 @@ const ROOM_FUNC_TAGS: Dictionary = {
 	"power_generator": "+Enerji Üretimi",
 	"water_treatment": "+Temiz Su",
 	"hydroponics": "+Yemek Üretimi",
+	"medbay": "+Stimpack Üretir",
+	"science_lab": "+RadAway Üretir",
 	"living_quarters": "+Sakin Kapasitesi",
 	"storage": "+Eşya Deposu",
 	"elevator": "+Kat Erişimi",
@@ -124,12 +170,51 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_apply_safe_area_margins)
 
 	_dweller_badge_btn.pressed.connect(_toggle_dweller_list)
+	_expedition_badge_btn.pressed.connect(_open_expedition_log)
 	_close_list_btn.pressed.connect(func(): _set_ui_state(UIState.NONE))
 
 	_terminal_btn.pressed.connect(_toggle_terminal_menu)
 	_close_term_btn.pressed.connect(func(): _set_ui_state(UIState.NONE))
 	_term_open_dwellers_btn.pressed.connect(_open_dweller_list)
+	_term_open_inventory_btn.pressed.connect(_open_inventory_panel)
 	_term_toggle_fps_btn.pressed.connect(_on_toggle_fps_pressed)
+	_close_inv_btn.pressed.connect(func(): _set_ui_state(UIState.NONE))
+
+	_exp_stim_dec_btn.pressed.connect(func():
+		_setup_stim_count = maxi(0, _setup_stim_count - 1)
+		_refresh_expedition_setup_labels()
+	)
+	_exp_stim_inc_btn.pressed.connect(func():
+		var avail_s: int = int(_last_state.get("stimpaks", 0))
+		_setup_stim_count = mini(avail_s, _setup_stim_count + 1)
+		_refresh_expedition_setup_labels()
+	)
+	_exp_rad_dec_btn.pressed.connect(func():
+		_setup_rad_count = maxi(0, _setup_rad_count - 1)
+		_refresh_expedition_setup_labels()
+	)
+	_exp_rad_inc_btn.pressed.connect(func():
+		var avail_r: int = int(_last_state.get("radaways", 0))
+		_setup_rad_count = mini(avail_r, _setup_rad_count + 1)
+		_refresh_expedition_setup_labels()
+	)
+	_exp_cancel_btn.pressed.connect(func(): _set_ui_state(UIState.NONE))
+	_exp_start_btn.pressed.connect(func():
+		if _setup_exp_dweller != null and is_instance_valid(_setup_exp_dweller):
+			var d: PixelDweller = _setup_exp_dweller
+			var sc: int = _setup_stim_count
+			var rc: int = _setup_rad_count
+			_set_ui_state(UIState.NONE)
+			start_expedition_requested.emit(d, sc, rc)
+	)
+
+	_close_exp_log_btn.pressed.connect(func(): _set_ui_state(UIState.NONE))
+	_exp_next_btn.pressed.connect(func():
+		if _vault_manager != null and not _vault_manager.get_expeditions().is_empty():
+			_active_exp_idx = (_active_exp_idx + 1) % _vault_manager.get_expeditions().size()
+			_refresh_expedition_log_panel()
+	)
+	_exp_action_btn.pressed.connect(_on_exp_action_pressed)
 
 	_build_toggle_btn.pressed.connect(_on_build_toggle_pressed)
 	_insp_rush_btn.pressed.connect(func(): rush_requested.emit())
@@ -142,6 +227,22 @@ func _ready() -> void:
 	_dw_close_btn.pressed.connect(func():
 		_set_ui_state(UIState.NONE)
 		world_selection_cleared.emit()
+	)
+	_dw_equip_wpn_btn.pressed.connect(func():
+		if _inspected_dweller != null and is_instance_valid(_inspected_dweller):
+			equip_weapon_requested.emit(_inspected_dweller)
+	)
+	_dw_equip_out_btn.pressed.connect(func():
+		if _inspected_dweller != null and is_instance_valid(_inspected_dweller):
+			equip_outfit_requested.emit(_inspected_dweller)
+	)
+	_dw_use_stim_btn.pressed.connect(func():
+		if _inspected_dweller != null and is_instance_valid(_inspected_dweller):
+			use_stimpak_requested.emit(_inspected_dweller)
+	)
+	_dw_use_rad_btn.pressed.connect(func():
+		if _inspected_dweller != null and is_instance_valid(_inspected_dweller):
+			use_radaway_requested.emit(_inspected_dweller)
 	)
 
 	_toast_panel.visible = false
@@ -163,11 +264,16 @@ func _set_ui_state(new_state: UIState) -> void:
 	_build_banner.visible = (ui_state == UIState.BUILD_PLACEMENT)
 	_term_panel.visible = (ui_state == UIState.TERMINAL)
 	_dweller_list_panel.visible = (ui_state == UIState.DWELLER_LIST)
+	_inv_panel.visible = (ui_state == UIState.INVENTORY)
+	_exp_setup_panel.visible = (ui_state == UIState.EXPEDITION_SETUP)
+	_exp_log_panel.visible = (ui_state == UIState.EXPEDITION_LOG)
 
 	if ui_state != UIState.ROOM_PANEL:
 		_inspected_room = null
 	if ui_state != UIState.DWELLER_PANEL:
 		_inspected_dweller = null
+	if ui_state != UIState.EXPEDITION_SETUP:
+		_setup_exp_dweller = null
 	if ui_state != UIState.BUILD_PLACEMENT:
 		_active_build_room = ""
 
@@ -224,7 +330,18 @@ func update_state(state: Dictionary) -> void:
 	else:
 		_happiness_label.add_theme_color_override("font_color", Color(0.95, 0.36, 0.34, 1.0))
 
-	# ONLY refresh labels inside the currently active UIState — NEVER change panel visibility!
+	# Floating Expedition badge
+	var exp_count: int = int(state.get("expedition_count", 0))
+	var exp_ready: int = int(state.get("expedition_ready_count", 0))
+	_expedition_badge_btn.visible = exp_count > 0
+	if exp_ready > 0:
+		_expedition_badge_btn.text = "KEŞİF DÖNDÜ! (%d)" % exp_ready
+		_expedition_badge_btn.add_theme_color_override("font_color", Color(0.98, 0.84, 0.36, 1.0))
+	else:
+		_expedition_badge_btn.text = "KEŞİFTE (%d)" % exp_count
+		_expedition_badge_btn.add_theme_color_override("font_color", Color(0.55, 0.98, 0.65, 1.0))
+
+	# ONLY refresh labels inside the currently active UIState — NEVER destroy buttons mid-tap!
 	match ui_state:
 		UIState.ROOM_PANEL:
 			if _inspected_room != null and is_instance_valid(_inspected_room):
@@ -238,8 +355,8 @@ func update_state(state: Dictionary) -> void:
 				_set_ui_state(UIState.NONE)
 		UIState.TERMINAL:
 			_refresh_terminal_stats()
-		UIState.BUILD_MENU:
-			_rebuild_drawer_cards()
+		UIState.EXPEDITION_LOG:
+			_refresh_expedition_log_panel()
 
 
 func _update_resource_bar(bar: ProgressBar, notch: ColorRect, lbl: Label, val: int, max_val: int, thresh: float) -> void:
@@ -268,6 +385,12 @@ func play_collect_flight(screen_origin: Vector2, resource_key: String) -> void:
 		"water":
 			target_ctrl = _water_bar.get_parent().get_parent().get_parent() as Control
 			icon_path = "res://assets/sprites/icon_water.png"
+		"stimpak":
+			target_ctrl = _terminal_btn
+			icon_path = "res://assets/sprites/item_stimpak.png"
+		"radaway":
+			target_ctrl = _terminal_btn
+			icon_path = "res://assets/sprites/item_radaway.png"
 		"caps":
 			target_ctrl = _caps_label.get_parent().get_parent() as Control
 			icon_path = "res://assets/sprites/icon_caps.png"
@@ -353,7 +476,13 @@ func _refresh_room_panel_labels(room: VaultRoom) -> void:
 		var amt: int = room.get_production_amount()
 		var prod: Dictionary = room.room_def.get("production", {})
 		var rk: String = str(prod.get("resource", ""))
-		var rlbl: String = {"energy": "Enerji", "water": "Su", "food": "Yemek"}.get(rk, rk)
+		var rlbl: String = {
+			"energy": "Enerji",
+			"water": "Su",
+			"food": "Yemek",
+			"stimpak": "Stimpack",
+			"radaway": "RadAway",
+		}.get(rk, rk)
 		var timer_txt: String = ""
 		if room.fire_active:
 			timer_txt = "YANGIN!"
@@ -424,6 +553,27 @@ func _refresh_dweller_card_labels(dweller: PixelDweller) -> void:
 		int(round(dweller.radiation)),
 	]
 
+	_dw_equip_row.visible = not dweller.is_visitor
+	if not dweller.is_visitor and _vault_manager != null:
+		var wname: String = "Yumruk (1-2)"
+		if not dweller.equipped_weapon_id.is_empty():
+			var wd: Dictionary = _vault_manager.get_item_def(dweller.equipped_weapon_id)
+			wname = "%s (%d-%d)" % [str(wd.get("name", "?")), int(wd.get("damage_min", 2)), int(wd.get("damage_max", 4))]
+		_dw_equip_wpn_btn.text = "SİLAH: %s" % wname
+
+		var oname: String = "Standart Tulum"
+		if not dweller.equipped_outfit_id.is_empty():
+			var od: Dictionary = _vault_manager.get_item_def(dweller.equipped_outfit_id)
+			oname = str(od.get("name", "?"))
+		_dw_equip_out_btn.text = "KIYAFET: %s" % oname
+
+		var s_cnt: int = int(_last_state.get("stimpaks", _vault_manager.stimpaks))
+		var r_cnt: int = int(_last_state.get("radaways", _vault_manager.radaways))
+		_dw_use_stim_btn.text = "STIM (%d)" % s_cnt
+		_dw_use_stim_btn.disabled = s_cnt <= 0 or dweller.hp >= dweller.max_hp - 0.5
+		_dw_use_rad_btn.text = "RAD (%d)" % r_cnt
+		_dw_use_rad_btn.disabled = r_cnt <= 0 or dweller.radiation <= 0.5
+
 
 func _rebuild_dweller_stat_bars(dweller: PixelDweller) -> void:
 	for child in _dw_stats_box.get_children():
@@ -440,35 +590,234 @@ func _rebuild_dweller_stat_bars(dweller: PixelDweller) -> void:
 		var lbl_name: String = item[0]
 		var key: String = item[1]
 		var col: Color = item[2]
-		var val: int = dweller.get_stat(key)
+		var base_val: int = dweller.get_base_stat(key)
+		var bonus: int = dweller.get_stat_bonus(key)
+		var total_val: int = dweller.get_stat(key)
 
 		var col_box := VBoxContainer.new()
 		col_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col_box.add_theme_constant_override("separation", 4)
+		col_box.add_theme_constant_override("separation", 3)
 
 		var top_lbl := Label.new()
-		top_lbl.text = "%s\n%d" % [lbl_name, val]
+		if bonus > 0:
+			top_lbl.text = "%s\n%d (+%d)" % [lbl_name, base_val, bonus]
+			top_lbl.add_theme_color_override("font_color", Color(0.42, 1.0, 0.55, 1.0))
+		else:
+			top_lbl.text = "%s\n%d" % [lbl_name, total_val]
+			top_lbl.add_theme_color_override("font_color", col)
 		top_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		top_lbl.add_theme_font_size_override("font_size", 13)
-		top_lbl.add_theme_color_override("font_color", col)
+		top_lbl.add_theme_font_size_override("font_size", 12)
 		col_box.add_child(top_lbl)
 
 		var bar := ProgressBar.new()
 		bar.custom_minimum_size = Vector2(52, 10)
 		bar.max_value = 10
-		bar.value = clamp(val, 0, 10)
+		bar.value = clamp(total_val, 0, 10)
 		bar.show_percentage = false
 		var bg := StyleBoxFlat.new()
 		bg.bg_color = Color(0.035, 0.055, 0.05, 0.96)
 		bg.set_border_width_all(1)
 		bg.border_color = Color(0.2, 0.45, 0.28, 0.8)
 		var fill := StyleBoxFlat.new()
-		fill.bg_color = col
+		fill.bg_color = Color(0.35, 0.96, 0.48, 1.0) if bonus > 0 else col
 		bar.add_theme_stylebox_override("background", bg)
 		bar.add_theme_stylebox_override("fill", fill)
 		col_box.add_child(bar)
 
 		_dw_stats_box.add_child(col_box)
+
+
+# --- Phase 3: Inventory & Expedition Modals ---
+
+func _open_inventory_panel() -> void:
+	if _vault_manager == null:
+		return
+	if ui_state == UIState.BUILD_PLACEMENT:
+		build_cancelled.emit()
+	world_selection_cleared.emit()
+	_set_ui_state(UIState.INVENTORY)
+
+	for c in _inv_rows.get_children():
+		c.queue_free()
+
+	var inv: Dictionary = _vault_manager.get_inventory_summary()
+	_inv_header_lbl.text = "SIĞINAK DEPOSU (%d/%d Eşya)" % [int(inv["total_items"]), int(inv["max_items"])]
+
+	_add_inv_row("res://assets/sprites/item_stimpak.png", "Stimpack", "Can +%50 yeniler", "x%d / %d" % [int(inv["stimpaks"]), int(inv["stimpak_max"])], Color(0.96, 0.54, 0.48, 1.0))
+	_add_inv_row("res://assets/sprites/item_radaway.png", "RadAway", "Radyasyon temizler", "x%d / %d" % [int(inv["radaways"]), int(inv["radaway_max"])], Color(0.96, 0.84, 0.42, 1.0))
+
+	var weapons: Dictionary = inv["weapons"]
+	for wid in weapons.keys():
+		var wd: Dictionary = _vault_manager.get_item_def(str(wid))
+		var sub: String = "Silah • %d-%d Hasar" % [int(wd.get("damage_min", 2)), int(wd.get("damage_max", 4))]
+		_add_inv_row(str(wd.get("icon", "")), str(wd.get("name", wid)), sub, "x%d" % int(weapons[wid]), Color(0.96, 0.82, 0.48, 1.0))
+
+	var outfits: Dictionary = inv["outfits"]
+	for oid in outfits.keys():
+		var od: Dictionary = _vault_manager.get_item_def(str(oid))
+		var sub: String = str(od.get("description", "Kıyafet"))
+		_add_inv_row(str(od.get("icon", "")), str(od.get("name", oid)), sub, "x%d" % int(outfits[oid]), Color(0.48, 0.96, 0.60, 1.0))
+
+	if weapons.is_empty() and outfits.is_empty():
+		var empty_lbl := Label.new()
+		empty_lbl.text = "Depoda boşta silah veya kıyafet yok. Çorak yüzey keşfinden yeni ganimet bulabilirsin."
+		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty_lbl.add_theme_font_size_override("font_size", 12)
+		empty_lbl.add_theme_color_override("font_color", Color(0.68, 0.78, 0.70, 0.9))
+		_inv_rows.add_child(empty_lbl)
+
+
+func _add_inv_row(icon_path: String, title: String, subtitle: String, qty_txt: String, col: Color) -> void:
+	var panel := PanelContainer.new()
+	var st := StyleBoxFlat.new()
+	st.bg_color = Color(0.06, 0.10, 0.088, 0.92)
+	st.set_border_width_all(1)
+	st.border_color = Color(0.24, 0.62, 0.36, 0.75)
+	st.set_corner_radius_all(5)
+	st.content_margin_left = 8
+	st.content_margin_right = 10
+	st.content_margin_top = 6
+	st.content_margin_bottom = 6
+	panel.add_theme_stylebox_override("panel", st)
+
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 10)
+	panel.add_child(hbox)
+
+	if not icon_path.is_empty() and ResourceLoader.exists(icon_path):
+		var ic := TextureRect.new()
+		ic.texture = load(icon_path)
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.custom_minimum_size = Vector2(28, 28)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		hbox.add_child(ic)
+
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var t_lbl := Label.new()
+	t_lbl.text = title
+	t_lbl.add_theme_font_size_override("font_size", 13)
+	t_lbl.add_theme_color_override("font_color", col)
+	v.add_child(t_lbl)
+	var s_lbl := Label.new()
+	s_lbl.text = subtitle
+	s_lbl.add_theme_font_size_override("font_size", 11)
+	s_lbl.add_theme_color_override("font_color", Color(0.76, 0.86, 0.78, 0.9))
+	v.add_child(s_lbl)
+	hbox.add_child(v)
+
+	var q_lbl := Label.new()
+	q_lbl.text = qty_txt
+	q_lbl.add_theme_font_size_override("font_size", 14)
+	q_lbl.add_theme_color_override("font_color", Color(0.92, 0.98, 0.93, 1.0))
+	hbox.add_child(q_lbl)
+
+	_inv_rows.add_child(panel)
+
+
+func open_expedition_setup(dweller: PixelDweller) -> void:
+	if dweller == null or not is_instance_valid(dweller) or _vault_manager == null:
+		return
+	_setup_exp_dweller = dweller
+	_setup_stim_count = mini(1, _vault_manager.stimpaks)
+	_setup_rad_count = mini(1, _vault_manager.radaways)
+	_set_ui_state(UIState.EXPEDITION_SETUP)
+	_refresh_expedition_setup_labels()
+
+
+func _refresh_expedition_setup_labels() -> void:
+	if _setup_exp_dweller == null or not is_instance_valid(_setup_exp_dweller) or _vault_manager == null:
+		return
+	var d: PixelDweller = _setup_exp_dweller
+	var wname: String = "Yumruk (1-2)"
+	if not d.equipped_weapon_id.is_empty():
+		var wd: Dictionary = _vault_manager.get_item_def(d.equipped_weapon_id)
+		wname = "%s (%d-%d)" % [str(wd.get("name", "?")), int(wd.get("damage_min", 2)), int(wd.get("damage_max", 4))]
+	var oname: String = "Standart Tulum"
+	if not d.equipped_outfit_id.is_empty():
+		var od: Dictionary = _vault_manager.get_item_def(d.equipped_outfit_id)
+		oname = str(od.get("name", "?"))
+	_exp_setup_info.text = "Sakin: %s (CAN %d/%d)\nSilah: %s  •  Kıyafet: %s" % [
+		d.dweller_name.to_upper(), int(round(d.hp)), int(round(d.max_hp)), wname, oname
+	]
+	_exp_stim_val.text = "%d / %d" % [_setup_stim_count, _vault_manager.stimpaks]
+	_exp_rad_val.text = "%d / %d" % [_setup_rad_count, _vault_manager.radaways]
+
+
+func _open_expedition_log() -> void:
+	if _vault_manager == null or _vault_manager.get_expeditions().is_empty():
+		return
+	if ui_state == UIState.BUILD_PLACEMENT:
+		build_cancelled.emit()
+	world_selection_cleared.emit()
+	_active_exp_idx = clampi(_active_exp_idx, 0, _vault_manager.get_expeditions().size() - 1)
+	_set_ui_state(UIState.EXPEDITION_LOG)
+	_refresh_expedition_log_panel()
+
+
+func _refresh_expedition_log_panel() -> void:
+	if _vault_manager == null:
+		return
+	var exps: Array[Dictionary] = _vault_manager.get_expeditions()
+	if exps.is_empty():
+		_set_ui_state(UIState.NONE)
+		return
+	_active_exp_idx = clampi(_active_exp_idx, 0, exps.size() - 1)
+	var ex: Dictionary = exps[_active_exp_idx]
+	var d: PixelDweller = ex["dweller"]
+	var ready: bool = bool(ex.get("ready_to_collect", false))
+	var returning: bool = bool(ex.get("returning", false))
+
+	_exp_next_btn.visible = exps.size() > 1
+	var status_tag: String = "KAPIDA BEKLİYOR!" if ready else ("DÖNÜYOR (%ds)" % int(round(float(ex.get("return_timer", 0.0)))) if returning else "KEŞİFTE")
+	_exp_log_header.text = "KEŞİF GÜNLÜĞÜ — %s [%s]" % [d.dweller_name.to_upper(), status_tag]
+
+	var items_arr: Array = ex.get("items_found", [])
+	_exp_log_status.text = "CAN: %d/%d • RAD: %%%d • STIM: %d • RAD: %d • HURDA: +%d • EŞYA: %d" % [
+		int(round(d.hp)), int(round(d.max_hp)), int(round(d.radiation)),
+		int(ex.get("stimpaks", 0)), int(ex.get("radaways", 0)),
+		int(ex.get("caps_found", 0)), items_arr.size()
+	]
+
+	for c in _exp_log_rows.get_children():
+		c.queue_free()
+	var logs: Array = ex.get("logs", [])
+	for line in logs:
+		var l := Label.new()
+		l.text = str(line)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.add_theme_font_size_override("font_size", 12)
+		l.add_theme_color_override("font_color", Color(0.84, 0.96, 0.86, 1.0))
+		_exp_log_rows.add_child(l)
+
+	if ready:
+		_exp_action_btn.text = "GANİMETİ TOPLA & İÇERİ AL"
+		_exp_action_btn.disabled = false
+	elif returning:
+		_exp_action_btn.text = "SIĞINAĞA DÖNÜYOR (%ds)..." % int(round(float(ex.get("return_timer", 0.0))))
+		_exp_action_btn.disabled = true
+	else:
+		_exp_action_btn.text = "GERİ ÇAĞIR"
+		_exp_action_btn.disabled = false
+
+
+func _on_exp_action_pressed() -> void:
+	if _vault_manager == null:
+		return
+	var exps: Array[Dictionary] = _vault_manager.get_expeditions()
+	if _active_exp_idx < 0 or _active_exp_idx >= exps.size():
+		return
+	var ex: Dictionary = exps[_active_exp_idx]
+	if bool(ex.get("ready_to_collect", false)):
+		collect_expedition_requested.emit(_active_exp_idx)
+		if _vault_manager.get_expeditions().is_empty():
+			_set_ui_state(UIState.NONE)
+		else:
+			_refresh_expedition_log_panel()
+	elif not bool(ex.get("returning", false)):
+		recall_expedition_requested.emit(_active_exp_idx)
+		_refresh_expedition_log_panel()
 
 
 func close_overlays() -> void:
@@ -598,9 +947,11 @@ func _refresh_terminal_stats() -> void:
 	var dw: int = int(_last_state.get("dwellers", 0))
 	var dw_max: int = int(_last_state.get("dwellers_max", 6))
 	var hap: int = int(_last_state.get("happiness", 80))
-	var rooms: int = int(_last_state.get("room_count", 4))
-	var stor: int = int(_last_state.get("item_storage", 10))
-	_term_stats_label.text = "Sakin: %d/%d  •  Mutluluk: %%%d  •  Oda: %d  •  Depo: %d" % [dw, dw_max, hap, rooms, stor]
+	var icnt: int = int(_last_state.get("item_count", 0))
+	var stor: int = int(_last_state.get("item_storage", 12))
+	var stim: int = int(_last_state.get("stimpaks", 0))
+	var rad: int = int(_last_state.get("radaways", 0))
+	_term_stats_label.text = "Sakin: %d/%d • Mut: %%%d • Eşya: %d/%d • Stim: %d • Rad: %d" % [dw, dw_max, hap, icnt, stor, stim, rad]
 	_term_toggle_fps_btn.text = "FPS GÖSTERGESİ: %s" % ("AÇIK" if _show_fps else "KAPALI")
 
 

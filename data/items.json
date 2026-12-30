@@ -1,107 +1,131 @@
 {
-  "schema_version": "1.0.0",
+  "schema_version": "2.0.0",
   "rarities": ["common", "uncommon", "rare", "legendary"],
   "items": [
     {
-      "id": "wpn_rusty_pistol",
-      "name": "Paslı 10mm Tabanca",
+      "id": "wpn_rusty_pipe",
+      "name": "Paslı Boru",
       "type": "weapon",
       "rarity": "common",
-      "damage_min": 4,
-      "damage_max": 6,
+      "damage_min": 2,
+      "damage_max": 4,
       "scrap_value_caps": 15,
       "stackable": false,
-      "description": "Sığınak güvenlik dolabından çıkan güvenilir yedek tabanca."
+      "icon": "res://assets/sprites/item_pipe.png",
+      "description": "Yakın dövüş için ağır paslı çelik boru (2-4 Hasar)."
     },
     {
-      "id": "wpn_scrap_shotgun",
-      "name": "Hurda Pompalı Tüfek",
+      "id": "wpn_pistol_10mm",
+      "name": "10mm Tabanca",
+      "type": "weapon",
+      "rarity": "common",
+      "damage_min": 5,
+      "damage_max": 8,
+      "scrap_value_caps": 35,
+      "stackable": false,
+      "icon": "res://assets/sprites/item_pistol.png",
+      "description": "Güvenilir sığınak güvenlik tabancası (5-8 Hasar)."
+    },
+    {
+      "id": "wpn_shotgun",
+      "name": "Pompalı Tüfek",
       "type": "weapon",
       "rarity": "uncommon",
-      "damage_min": 9,
-      "damage_max": 13,
-      "scrap_value_caps": 45,
+      "damage_min": 8,
+      "damage_max": 12,
+      "scrap_value_caps": 75,
       "stackable": false,
-      "description": "Yakın mesafede kapı savunması için etkili boru tüfek."
+      "icon": "res://assets/sprites/item_shotgun.png",
+      "description": "Kapı baskınlarını püskürtmek için güçlü tüfek (8-12 Hasar)."
     },
     {
-      "id": "wpn_laser_carbine",
-      "name": "Optik Lazer Karabina",
+      "id": "wpn_laser_rifle",
+      "name": "Lazer Tüfeği",
       "type": "weapon",
       "rarity": "rare",
-      "damage_min": 16,
-      "damage_max": 22,
-      "scrap_value_caps": 150,
+      "damage_min": 12,
+      "damage_max": 16,
+      "scrap_value_caps": 160,
       "stackable": false,
-      "description": "Sığınak laboratuvarında kalibre edilmiş yüksek enerjili ışın tüfeği."
+      "icon": "res://assets/sprites/item_laser.png",
+      "description": "Yüksek enerjili odaklanmış ışın tüfeği (12-16 Hasar)."
     },
     {
-      "id": "out_vault_jumpsuit",
-      "name": "Sığınak 07 Tulumu",
+      "id": "out_engineer",
+      "name": "Mühendis Tulumu",
       "type": "outfit",
       "rarity": "common",
-      "stat_bonuses": {},
-      "scrap_value_caps": 10,
+      "stat_bonuses": { "S": 2 },
+      "scrap_value_caps": 35,
       "stackable": false,
-      "description": "Standart dayanıklı mavi-sarı sığınak üniforması."
+      "icon": "res://assets/sprites/item_suit_engineer.png",
+      "description": "Güç jeneratöründe verimi artırır (+2 GÜÇ)."
     },
     {
-      "id": "out_engineer_rig",
-      "name": "Mühendis İş Tulumu",
+      "id": "out_scout",
+      "name": "Keşif Ceketi",
+      "type": "outfit",
+      "rarity": "common",
+      "stat_bonuses": { "P": 2 },
+      "scrap_value_caps": 35,
+      "stackable": false,
+      "icon": "res://assets/sprites/item_suit_scout.png",
+      "description": "Su arıtma ve yüzey keşfinde keskin görüş sağlar (+2 ALGI)."
+    },
+    {
+      "id": "out_chef",
+      "name": "Aşçı Önlüğü",
+      "type": "outfit",
+      "rarity": "common",
+      "stat_bonuses": { "A": 2 },
+      "scrap_value_caps": 35,
+      "stackable": false,
+      "icon": "res://assets/sprites/item_suit_chef.png",
+      "description": "Hidroponik ve yemek üretimini hızlandırır (+2 ÇEVİKLİK)."
+    },
+    {
+      "id": "out_steel_vest",
+      "name": "Çelik Yelek",
       "type": "outfit",
       "rarity": "uncommon",
-      "stat_bonuses": { "S": 2, "I": 1 },
-      "scrap_value_caps": 40,
+      "stat_bonuses": { "E": 2 },
+      "scrap_value_caps": 65,
       "stackable": false,
-      "description": "Güç jeneratöründe verimi artıran yalıtımlı iş kıyafeti."
+      "icon": "res://assets/sprites/item_suit_armor.png",
+      "description": "Çatışma ve çorak topraklara karşı zırh koruması (+2 DAYANIKLILIK)."
     },
     {
-      "id": "out_wasteland_coat",
-      "name": "Çorak Toprak Paltosu",
+      "id": "out_lucky_coat",
+      "name": "Şanslı Palto",
       "type": "outfit",
       "rarity": "rare",
-      "stat_bonuses": { "E": 3, "P": 2 },
-      "scrap_value_caps": 120,
+      "stat_bonuses": { "L": 2 },
+      "scrap_value_caps": 90,
       "stackable": false,
-      "description": "Radyasyon fırtınalarına karşı güçlendirilmiş keşif paltosu."
+      "icon": "res://assets/sprites/item_suit_lucky.png",
+      "description": "Rush şansını ve keşif ganimetini artırır (+2 ŞANS)."
     },
     {
       "id": "con_stimpak",
-      "name": "Stimpak Enjektörü",
+      "name": "Stimpack",
       "type": "consumable",
       "rarity": "common",
       "effect": { "heal_hp_percent": 50 },
-      "scrap_value_caps": 20,
+      "scrap_value_caps": 25,
       "stackable": true,
-      "description": "Sakinlerin sağlığını anında yeniler."
+      "icon": "res://assets/sprites/item_stimpak.png",
+      "description": "Sakinin canını anında %50 yeniler."
     },
     {
       "id": "con_radaway",
-      "name": "RadAway Paketi",
+      "name": "RadAway",
       "type": "consumable",
       "rarity": "common",
       "effect": { "clear_rad_percent": 50 },
       "scrap_value_caps": 25,
       "stackable": true,
-      "description": "Radyasyon birikimini temizler."
-    },
-    {
-      "id": "jnk_copper_coil",
-      "name": "Bakır Bobin",
-      "type": "junk",
-      "rarity": "common",
-      "scrap_value_caps": 12,
-      "stackable": true,
-      "description": "Oda yükseltmeleri ve elektronik üretim için temel hurda."
-    },
-    {
-      "id": "jnk_circuit_board",
-      "name": "Askeri Devre Kartı",
-      "type": "junk",
-      "rarity": "rare",
-      "scrap_value_caps": 65,
-      "stackable": true,
-      "description": "İleri seviye sığınak sistemleri ve silah üretimi için nadir parça."
+      "icon": "res://assets/sprites/item_radaway.png",
+      "description": "Sakindeki radyasyon birikimini temizler."
     }
   ]
 }

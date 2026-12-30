@@ -1,10 +1,12 @@
 extends Node2D
 class_name PixelDweller
 
-## Phase 2.2 Pixel-Art Vault Survivor (16x28 @ 3x scale, 14-frame Fallout Shelter sheet).
-## Frames: 0-1 Idle | 2-5 Walk | 6-7 Work | 8-9 Dragged Kicking | 10-11 Fire Extinguisher | 12-13 Cheer
+## Phase 3 Pixel-Art Vault Survivor (16x28 @ 3x scale, 16-frame Fallout Shelter sheet).
+## Frames: 0-1 Idle | 2-5 Walk | 6-7 Work | 8-9 Dragged | 10-11 Fire Extinguisher | 12-13 Cheer | 14-15 Combat
 
 signal elevator_requested(dweller: PixelDweller, from_floor: int, to_floor: int)
+signal expedition_departed(dweller: PixelDweller)
+signal expedition_arrived_home(dweller: PixelDweller)
 
 enum State {
 	IDLE_IN_ROOM,
@@ -13,20 +15,30 @@ enum State {
 	RIDING_ELEVATOR,
 	WALKING_TO_ROOM,
 	FIGHTING_FIRE,
+	COMBAT,
 	CHEERING,
 	VISITOR_APPROACHING,
 	VISITOR_WAITING,
+	EXPEDITION_DEPARTING,
+	ON_EXPEDITION,
+	EXPEDITION_RETURNING,
 	DRAGGED,
 }
 
 const PIXEL_SCALE: float = 3.0
-const WALK_SPEED: float = 42.0
-const TRAVEL_SPEED: float = 84.0
+const WALK_SPEED: float = 52.0     # ~20% faster than Phase 2
+const TRAVEL_SPEED: float = 104.0  # ~20% faster than Phase 2
 const ELEVATOR_CENTER_X: float = 640.0
 
 var dweller_name: String = "Sakin"
 var variant_index: int = 0
 var stats: Dictionary = {"S": 3, "P": 3, "A": 3, "E": 3, "L": 3}
+var outfit_bonuses: Dictionary = {}
+var equipped_weapon_id: String = ""
+var equipped_outfit_id: String = ""
+var weapon_dmg_min: int = 1
+var weapon_dmg_max: int = 2
+
 var max_hp: float = 100.0
 var hp: float = 100.0
 var radiation: float = 0.0
@@ -39,11 +51,12 @@ var assigned_room: Node2D = null
 var _pending_room: Node2D = null
 var _pre_drag_state: State = State.IDLE_IN_ROOM
 var _pre_drag_pos: Vector2 = Vector2.ZERO
-var _visitor_wait_x: float = 62.0
+var _visitor_wait_x: float = 46.0
 
 var _sprite: Sprite2D
 var _foam_spray: CPUParticles2D
 var _work_sparks: CPUParticles2D
+var _muzzle_fx: CPUParticles2D
 var _min_x: float = 0.0
 var _max_x: float = 100.0
 var _floor_y: float = 620.0
@@ -60,7 +73,6 @@ var _fire_spray_spot_x: float = 0.0
 var _visitor_wave_timer: float = 4.0
 var _visitor_waving: float = 0.0
 
-# Unobtrusive speech/mood bubbles
 var _bubble_cooldown: float = 12.0
 var _bubble_timer: float = 0.0
 var _bubble_text: String = ""
@@ -71,6 +83,11 @@ func setup(p_name: String, p_variant: int, p_stats: Dictionary, room_node: Node2
 	dweller_name = p_name
 	variant_index = p_variant % 5
 	stats = p_stats.duplicate()
+	outfit_bonuses.clear()
+	equipped_weapon_id = ""
+	equipped_outfit_id = ""
+	weapon_dmg_min = 1
+	weapon_dmg_max = 2
 	max_hp = 80.0 + float(get_stat("E")) * 10.0
 	hp = max_hp
 	radiation = 0.0
@@ -98,6 +115,11 @@ func setup_as_visitor(p_name: String, p_variant: int, p_stats: Dictionary, spawn
 	dweller_name = p_name
 	variant_index = p_variant % 5
 	stats = p_stats.duplicate()
+	outfit_bonuses.clear()
+	equipped_weapon_id = ""
+	equipped_outfit_id = ""
+	weapon_dmg_min = 1
+	weapon_dmg_max = 2
 	max_hp = 80.0 + float(get_stat("E")) * 10.0
 	hp = max_hp
 	radiation = randf_range(0.0, 8.0)
@@ -131,7 +153,7 @@ func _ensure_visuals() -> void:
 	if _sprite == null:
 		_sprite = Sprite2D.new()
 		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_sprite.hframes = 14
+		_sprite.hframes = 16
 		_sprite.vframes = 1
 		_sprite.scale = Vector2(PIXEL_SCALE, PIXEL_SCALE)
 		_sprite.position = Vector2(0.0, -14.0 * PIXEL_SCALE)
@@ -175,9 +197,78 @@ func _ensure_visuals() -> void:
 		_work_sparks.z_index = 12
 		add_child(_work_sparks)
 
+	if _muzzle_fx == null:
+		_muzzle_fx = CPUParticles2D.new()
+		_muzzle_fx.emitting = false
+		_muzzle_fx.one_shot = true
+		_muzzle_fx.explosiveness = 0.92
+		_muzzle_fx.amount = 6
+		_muzzle_fx.lifetime = 0.16
+		_muzzle_fx.spread = 24.0
+		_muzzle_fx.gravity = Vector2.ZERO
+		_muzzle_fx.initial_velocity_min = 75.0
+		_muzzle_fx.initial_velocity_max = 135.0
+		_muzzle_fx.scale_amount_min = 2.5
+		_muzzle_fx.scale_amount_max = 4.5
+		_muzzle_fx.color = Color(0.98, 0.86, 0.38, 0.95)
+		_muzzle_fx.position = Vector2(22.0, -44.0)
+		_muzzle_fx.z_index = 14
+		add_child(_muzzle_fx)
+
+
+func get_base_stat(key: String) -> int:
+	return int(stats.get(key, 2))
+
+
+func get_stat_bonus(key: String) -> int:
+	return int(outfit_bonuses.get(key, 0))
+
 
 func get_stat(key: String) -> int:
-	return int(stats.get(key, 2))
+	return clampi(get_base_stat(key) + get_stat_bonus(key), 1, 10)
+
+
+func equip_weapon(item_id: String, item_def: Dictionary) -> void:
+	equipped_weapon_id = item_id
+	if item_id.is_empty() or item_def.is_empty():
+		weapon_dmg_min = 1
+		weapon_dmg_max = 2
+	else:
+		weapon_dmg_min = int(item_def.get("damage_min", 2))
+		weapon_dmg_max = int(item_def.get("damage_max", 4))
+
+
+func equip_outfit(item_id: String, item_def: Dictionary) -> void:
+	equipped_outfit_id = item_id
+	var prev_max: float = max_hp
+	outfit_bonuses.clear()
+	if not item_id.is_empty() and item_def.has("stat_bonuses"):
+		var sb: Variant = item_def["stat_bonuses"]
+		if sb is Dictionary:
+			outfit_bonuses = sb.duplicate()
+	max_hp = 80.0 + float(get_stat("E")) * 10.0
+	if max_hp > prev_max:
+		hp = minf(max_hp, hp + (max_hp - prev_max))
+	else:
+		hp = minf(max_hp, hp)
+
+
+func roll_weapon_damage() -> int:
+	return randi_range(weapon_dmg_min, weapon_dmg_max)
+
+
+func use_stimpak() -> void:
+	hp = minf(max_hp, hp + max_hp * 0.5)
+	happiness = minf(100.0, happiness + 5.0)
+	_show_bubble("+Can!")
+	queue_redraw()
+
+
+func use_radaway() -> void:
+	radiation = maxf(0.0, radiation - 50.0)
+	happiness = minf(100.0, happiness + 3.0)
+	_show_bubble("Rad temiz!")
+	queue_redraw()
 
 
 func set_selected(sel: bool) -> void:
@@ -186,7 +277,7 @@ func set_selected(sel: bool) -> void:
 
 
 func has_world_point(world_pos: Vector2) -> bool:
-	if state == State.RIDING_ELEVATOR:
+	if state == State.RIDING_ELEVATOR or state == State.ON_EXPEDITION or state == State.EXPEDITION_DEPARTING:
 		return false
 	var rect := Rect2(position.x - 34.0, position.y - 94.0, 68.0, 102.0)
 	return rect.has_point(world_pos)
@@ -195,7 +286,7 @@ func has_world_point(world_pos: Vector2) -> bool:
 func is_actively_working_in(room: Node2D) -> bool:
 	if is_visitor or assigned_room != room:
 		return false
-	return state == State.IDLE_IN_ROOM or state == State.FIGHTING_FIRE or state == State.CHEERING
+	return state == State.IDLE_IN_ROOM or state == State.FIGHTING_FIRE or state == State.CHEERING or state == State.COMBAT
 
 
 func get_task_label() -> String:
@@ -209,8 +300,14 @@ func get_task_label() -> String:
 			return "Yolda → %s" % rname
 		State.FIGHTING_FIRE:
 			return "Yangın Söndürüyor!"
+		State.COMBAT:
+			return "Baskınla Savaşıyor!"
 		State.CHEERING:
 			return "Seviniyor!"
+		State.EXPEDITION_DEPARTING, State.ON_EXPEDITION:
+			return "Çorak Yüzey Keşfinde"
+		State.EXPEDITION_RETURNING:
+			return "Keşiften Dönüyor"
 		_:
 			if assigned_room != null:
 				return str(assigned_room.room_def.get("name", "Görevde"))
@@ -222,7 +319,7 @@ func update_walk_bounds(room_node: Node2D, min_x: float, max_x: float, floor_y: 
 	_min_x = min_x
 	_max_x = max_x
 	_floor_y = floor_y
-	if state == State.IDLE_IN_ROOM or state == State.FIGHTING_FIRE or state == State.CHEERING:
+	if state == State.IDLE_IN_ROOM or state == State.FIGHTING_FIRE or state == State.CHEERING or state == State.COMBAT:
 		position.y = _floor_y
 		position.x = clampf(position.x, _min_x, _max_x)
 		_target_x = clampf(_target_x, _min_x, _max_x)
@@ -258,6 +355,34 @@ func cancel_drag() -> void:
 	queue_redraw()
 
 
+func command_depart_expedition(road_y: float) -> void:
+	if state == State.DRAGGED:
+		position = _pre_drag_pos
+		z_index = 0
+	if _foam_spray != null:
+		_foam_spray.emitting = false
+	assigned_room = null
+	_pending_room = null
+	current_floor = 0
+	visible = true
+	position = Vector2(140.0, road_y)
+	_floor_y = road_y
+	_target_x = -380.0
+	state = State.EXPEDITION_DEPARTING
+	_show_bubble("Keşfe çıkıyorum!")
+	queue_redraw()
+
+
+func command_return_from_expedition(road_y: float, wait_x: float) -> void:
+	visible = true
+	current_floor = 0
+	position = Vector2(-340.0, road_y)
+	_floor_y = road_y
+	_target_x = wait_x
+	state = State.EXPEDITION_RETURNING
+	queue_redraw()
+
+
 func command_move_to_room(target_room: Node2D) -> void:
 	if target_room == null:
 		cancel_drag()
@@ -271,6 +396,7 @@ func command_move_to_room(target_room: Node2D) -> void:
 		_foam_spray.emitting = false
 
 	is_visitor = false
+	visible = true
 	_pending_room = target_room
 	assigned_room = target_room
 	var target_floor: int = int(target_room.floor_idx)
@@ -314,7 +440,7 @@ func exit_elevator(dest_floor: int, floor_y: float) -> void:
 
 
 func trigger_cheer(duration: float = 2.2) -> void:
-	if is_visitor or state == State.DRAGGED or state == State.RIDING_ELEVATOR:
+	if is_visitor or state == State.DRAGGED or state == State.RIDING_ELEVATOR or state == State.ON_EXPEDITION:
 		return
 	if _foam_spray != null:
 		_foam_spray.emitting = false
@@ -328,8 +454,35 @@ func trigger_cheer(duration: float = 2.2) -> void:
 	queue_redraw()
 
 
+func set_combat_mode(in_combat: bool) -> void:
+	if is_visitor or state == State.DRAGGED or state == State.ON_EXPEDITION:
+		return
+	if in_combat and (state == State.IDLE_IN_ROOM or state == State.CHEERING):
+		state = State.COMBAT
+		_anim_timer = 0.0
+		_anim_frame = 0
+		if _sprite != null:
+			_sprite.frame = 14
+		queue_redraw()
+	elif not in_combat and state == State.COMBAT:
+		trigger_cheer(2.0)
+
+
+func play_combat_shot(target_x: float) -> void:
+	if _sprite == null:
+		return
+	var face_left: bool = target_x < position.x
+	_sprite.flip_h = face_left
+	_sprite.frame = 15
+	if _muzzle_fx != null:
+		var dir_x: float = -1.0 if face_left else 1.0
+		_muzzle_fx.position = Vector2(dir_x * 22.0, -44.0)
+		_muzzle_fx.direction = Vector2(dir_x, 0.0)
+		_muzzle_fx.restart()
+
+
 func set_fire_mode(on_fire: bool) -> void:
-	if is_visitor or state == State.DRAGGED:
+	if is_visitor or state == State.DRAGGED or state == State.ON_EXPEDITION:
 		return
 	if on_fire and (state == State.IDLE_IN_ROOM or state == State.CHEERING):
 		state = State.FIGHTING_FIRE
@@ -355,7 +508,10 @@ func _should_work_in_room() -> bool:
 
 
 func _show_bubble(text: String) -> void:
-	_bubble_text = text
+	var clean: String = text.strip_edges()
+	if clean.is_empty():
+		return
+	_bubble_text = clean
 	_bubble_timer = 3.0
 	queue_redraw()
 
@@ -371,6 +527,10 @@ func _pick_context_bubble() -> String:
 			return ["Su basıncı iyi", "Filtre temiz", "Akış normal"][randi() % 3]
 		if rid == "hydroponics":
 			return ["Bitkiler canlı", "Hasat yakın", "Işık ideal"][randi() % 3]
+		if rid == "medbay":
+			return ["Revir hazır", "Stimpack üretiliyor", "Her şey steril"][randi() % 3]
+		if rid == "science_lab":
+			return ["RadAway formülü iyi", "Deney stabil", "Radyasyon düşük"][randi() % 3]
 		if rid == "vault_entrance":
 			return ["Kapı güvende", "Yüzey sessiz", "Nöbetteyim"][randi() % 3]
 	return ["Güvendeyiz", "Her şey yolunda", "Devam!"][randi() % 3]
@@ -380,7 +540,6 @@ func _process(delta: float) -> void:
 	if _sprite == null:
 		return
 
-	# Speech bubble countdown
 	if _bubble_timer > 0.0:
 		_bubble_timer -= delta
 		if _bubble_timer <= 0.0:
@@ -390,20 +549,47 @@ func _process(delta: float) -> void:
 		_bubble_cooldown -= delta
 		if _bubble_cooldown <= 0.0:
 			_bubble_cooldown = randf_range(16.0, 30.0)
-			_show_bubble(_pick_context_bubble())
+			var has_collect: bool = assigned_room != null and is_instance_valid(assigned_room) and bool(assigned_room.get("ready_to_collect"))
+			if not has_collect:
+				_show_bubble(_pick_context_bubble())
 
 	match state:
-		State.RIDING_ELEVATOR:
+		State.RIDING_ELEVATOR, State.ON_EXPEDITION:
 			return
 
 		State.DRAGGED:
-			# Classic Fallout Shelter dangling & kicking legs/arms animation (frames 8-9)
 			_anim_timer += delta
 			if _anim_timer >= 0.13:
 				_anim_timer = 0.0
 				_anim_frame = (_anim_frame + 1) % 2
 				_sprite.frame = 8 + _anim_frame
 			return
+
+		State.EXPEDITION_DEPARTING:
+			var dx: float = _target_x - position.x
+			if absf(dx) <= 6.0:
+				state = State.ON_EXPEDITION
+				visible = false
+				expedition_departed.emit(self)
+			else:
+				_move_horizontal(signf(dx), TRAVEL_SPEED * 0.9, delta)
+
+		State.EXPEDITION_RETURNING:
+			var dx: float = _target_x - position.x
+			if absf(dx) <= 4.0:
+				position.x = _target_x
+				_sprite.flip_h = false
+				_tick_idle_breathe(delta)
+				expedition_arrived_home.emit(self)
+			else:
+				_move_horizontal(signf(dx), TRAVEL_SPEED * 0.9, delta)
+
+		State.COMBAT:
+			_anim_timer += delta
+			if _anim_timer >= 0.24:
+				_anim_timer = 0.0
+				_anim_frame = (_anim_frame + 1) % 2
+				_sprite.frame = 14 + _anim_frame
 
 		State.CHEERING:
 			_cheer_timer -= delta
@@ -485,7 +671,6 @@ func _process(delta: float) -> void:
 					_foam_spray.emitting = false
 				_move_horizontal(signf(dx), TRAVEL_SPEED * 1.05, delta)
 			else:
-				# Aim red fire extinguisher directly at flame & spray continuous white CO2 foam!
 				var face_left: bool = _fire_target_x < position.x
 				_sprite.flip_h = face_left
 				_anim_timer += delta
@@ -545,7 +730,7 @@ func _move_horizontal(dir: float, speed: float, delta: float) -> void:
 	position.x += dir * speed * delta
 	_sprite.flip_h = dir < 0.0
 	_anim_timer += delta
-	if _anim_timer >= 0.14:
+	if _anim_timer >= 0.13:
 		_anim_timer = 0.0
 		_anim_frame = (_anim_frame + 1) % 4
 		_sprite.frame = 2 + _anim_frame
@@ -563,7 +748,6 @@ func _draw() -> void:
 	var font: Font = ThemeDB.fallback_font
 
 	if state == State.DRAGGED:
-		# Target drop pointer under dangling dweller
 		draw_rect(Rect2(-24, -84, 48, 86), Color(0.45, 0.96, 0.58, 0.92), false, 2.0)
 		draw_line(Vector2(0, 4), Vector2(0, 22), Color(0.45, 0.96, 0.58, 0.85), 2.5)
 		draw_circle(Vector2(0, 24), 4.5, Color(0.45, 0.96, 0.58, 0.9))
@@ -575,7 +759,7 @@ func _draw() -> void:
 		draw_rect(pill, Color(0.05, 0.08, 0.07, 0.92), true)
 		draw_rect(pill, Color(0.95, 0.72, 0.43, 0.95), false, 1.5)
 		draw_string(font, Vector2(-40, -94), "YENİ SAKİN", HORIZONTAL_ALIGNMENT_CENTER, 80, 11, Color(0.96, 0.78, 0.44, 1.0))
-	elif not _bubble_text.is_empty():
+	elif not _bubble_text.strip_edges().is_empty():
 		var room_has_collect: bool = assigned_room != null and is_instance_valid(assigned_room) and bool(assigned_room.get("ready_to_collect"))
 		if not room_has_collect:
 			var ts: Vector2 = font.get_string_size(_bubble_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 11)
@@ -585,7 +769,7 @@ func _draw() -> void:
 			draw_rect(rect, Color(0.32, 0.84, 0.46, 0.88), false, 1.5)
 			draw_string(font, Vector2(rect.position.x, rect.position.y + 14.0), _bubble_text, HORIZONTAL_ALIGNMENT_CENTER, bw, 11, Color(0.88, 0.98, 0.90, 1.0))
 
-	if state == State.FIGHTING_FIRE:
+	if state == State.FIGHTING_FIRE or state == State.COMBAT:
 		var ratio: float = clampf(hp / maxf(1.0, max_hp), 0.0, 1.0)
 		draw_rect(Rect2(-18, -92, 36, 5), Color(0.1, 0.08, 0.08, 0.9), true)
 		draw_rect(Rect2(-17, -91, 34.0 * ratio, 3), Color(0.37, 0.82, 0.44, 1.0), true)

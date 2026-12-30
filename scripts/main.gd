@@ -31,6 +31,7 @@ func _ready() -> void:
 		var screen_pos: Vector2 = get_viewport().get_canvas_transform() * world_pos
 		_hud.play_collect_flight(screen_pos, res_key)
 	)
+	_vault_manager.expedition_setup_requested.connect(_hud.open_expedition_setup)
 
 	_hud.build_room_chosen.connect(_vault_manager.set_build_mode)
 	_hud.build_cancelled.connect(_vault_manager.cancel_build_mode)
@@ -38,6 +39,13 @@ func _ready() -> void:
 	_hud.rush_requested.connect(_vault_manager.rush_selected_room)
 	_hud.demolish_requested.connect(_vault_manager.demolish_selected_room)
 	_hud.world_selection_cleared.connect(_vault_manager.clear_selection)
+	_hud.equip_weapon_requested.connect(_vault_manager.cycle_dweller_weapon)
+	_hud.equip_outfit_requested.connect(_vault_manager.cycle_dweller_outfit)
+	_hud.use_stimpak_requested.connect(_vault_manager.use_stimpak_on)
+	_hud.use_radaway_requested.connect(_vault_manager.use_radaway_on)
+	_hud.start_expedition_requested.connect(_vault_manager.start_expedition)
+	_hud.recall_expedition_requested.connect(_vault_manager.recall_expedition)
+	_hud.collect_expedition_requested.connect(_vault_manager.collect_expedition)
 	_hud.dweller_focus_requested.connect(func(d: PixelDweller):
 		if d != null and is_instance_valid(d):
 			_camera.focus_on(d.global_position)

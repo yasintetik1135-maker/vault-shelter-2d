@@ -36,6 +36,9 @@ var ready_to_collect: bool = false
 var rush_heat: float = 0.0
 var fire_active: bool = false
 var fire_hp: float = 0.0
+var raid_alarm_active: bool = false
+var show_door_hp: bool = false
+var door_hp_ratio: float = 1.0
 
 var _drag_highlight_mode: int = 0  # 0=none, 1=green(open), 2=amber(swap)
 var _drag_highlight_text: String = ""
@@ -96,6 +99,10 @@ func setup(p_id: String, p_def: Dictionary, p_floor: int, p_start_col: int, p_wi
 			_tex_res_icon = load("res://assets/sprites/icon_water.png")
 		elif rk == "food":
 			_tex_res_icon = load("res://assets/sprites/icon_food.png")
+		elif rk == "stimpak":
+			_tex_res_icon = load("res://assets/sprites/item_stimpak.png")
+		elif rk == "radaway":
+			_tex_res_icon = load("res://assets/sprites/item_radaway.png")
 
 	rebuild_visuals()
 
@@ -254,6 +261,36 @@ func play_vault_door_open_close() -> void:
 	_door_tween.chain().set_parallel(true)
 	_door_tween.tween_property(_blast_door, "position:x", closed_x, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	_door_tween.tween_property(_blast_door, "rotation_degrees", 0.0, 0.75).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func force_vault_door_open(is_open: bool) -> void:
+	if room_id != "vault_entrance" or _blast_door == null:
+		return
+	if _door_tween != null and _door_tween.is_valid():
+		_door_tween.kill()
+	if _door_steam != null:
+		_door_steam.restart()
+	var target_x: float = 152.0 if is_open else 72.0
+	var target_rot: float = 160.0 if is_open else 0.0
+	_door_tween = create_tween()
+	_door_tween.set_parallel(true)
+	_door_tween.tween_property(_blast_door, "position:x", target_x, 0.55).set_trans(Tween.TRANS_SINE)
+	_door_tween.tween_property(_blast_door, "rotation_degrees", target_rot, 0.55).set_trans(Tween.TRANS_SINE)
+
+
+func set_raid_alarm(active: bool) -> void:
+	raid_alarm_active = active
+	if not active and not fire_active:
+		for l in _lights:
+			if is_instance_valid(l):
+				l.color = _normal_light_col
+	_redraw_overlay()
+
+
+func set_door_hp_display(visible_bar: bool, ratio: float) -> void:
+	show_door_hp = visible_bar
+	door_hp_ratio = clampf(ratio, 0.0, 1.0)
+	_redraw_overlay()
 
 
 func start_fire() -> void:
@@ -566,26 +603,27 @@ func _process(delta: float) -> void:
 			for spr in _anim_sprites:
 				spr.frame = _anim_frame
 
-	if fire_active:
+	if fire_active or raid_alarm_active:
 		# Red emergency alarm strobe on ceiling lights!
 		var strobe: float = 0.5 + 0.5 * sin(_light_phase * 9.5)
 		for l in _lights:
 			if is_instance_valid(l):
 				l.color = Color(1.0, 0.16, 0.12, 1.0)
 				l.energy = 0.35 + strobe * 1.15
-		_fire_timer += delta
-		if _fire_timer >= 0.11:
-			_fire_timer = 0.0
-			_fire_frame = (_fire_frame + 1) % 4
-			for i in range(_fire_sprites.size()):
-				_fire_sprites[i].frame = (_fire_frame + i) % 4
-		if _fire_light != null:
-			_fire_light.energy = 1.15 + sin(_light_phase * 14.0) * 0.3
+		if fire_active:
+			_fire_timer += delta
+			if _fire_timer >= 0.11:
+				_fire_timer = 0.0
+				_fire_frame = (_fire_frame + 1) % 4
+				for i in range(_fire_sprites.size()):
+					_fire_sprites[i].frame = (_fire_frame + i) % 4
+			if _fire_light != null:
+				_fire_light.energy = 1.15 + sin(_light_phase * 14.0) * 0.3
 	elif not _lights.is_empty() and is_powered:
 		var pulse: float = sin(_light_phase * 2.4) * 0.04 + sin(_light_phase * 9.3) * 0.015
 		_lights[0].energy = maxf(0.35, (0.75 if room_id != "elevator" else 0.45) + pulse)
 
-	if ready_to_collect or fire_active:
+	if ready_to_collect or fire_active or raid_alarm_active or show_door_hp:
 		_redraw_overlay()
 
 
@@ -621,13 +659,20 @@ func _on_overlay_draw() -> void:
 		_overlay.draw_rect(Rect2(12, h - 14, bar_w, 6), Color(0.04, 0.06, 0.07, 0.9), true)
 		_overlay.draw_rect(Rect2(13, h - 13, (bar_w - 2.0) * clampf(prod_progress, 0.0, 1.0), 4), Color(0.32, 0.88, 0.48, 0.95), true)
 
+	# Vault Door HP Bar during Raider attack
+	if show_door_hp and room_id == "vault_entrance":
+		var d_rect := Rect2(14, 14, 124, 12)
+		_overlay.draw_rect(d_rect, Color(0.08, 0.04, 0.04, 0.92), true)
+		_overlay.draw_rect(Rect2(15, 15, 122.0 * door_hp_ratio, 10), Color(0.92, 0.32, 0.22, 1.0), true)
+		_overlay.draw_rect(d_rect, Color(0.96, 0.72, 0.42, 0.95), false, 1.5)
+		_overlay.draw_string(font, Vector2(14, 12), "KAPI DAYANIKLILIĞI", HORIZONTAL_ALIGNMENT_CENTER, 124, 10, Color(0.98, 0.84, 0.56, 1.0))
+
 	# BIG, BRIGHT, BOBBING COLLECT BADGE (Rendered ON TOP of room sprites!)
 	if ready_to_collect and _tex_collect_badge != null:
 		var bob_y: float = sin(_light_phase * 5.0) * 7.0
 		var pulse_a: float = 0.55 + 0.45 * sin(_light_phase * 6.5)
 		var center := Vector2(w * 0.5, h * 0.42 + bob_y)
 		var bsz: float = 64.0
-		# Soft glowing phosphor green aura behind badge
 		_overlay.draw_circle(center, bsz * 0.62, Color(0.28, 0.92, 0.46, 0.22 * pulse_a))
 		_overlay.draw_texture_rect(_tex_collect_badge, Rect2(center.x - bsz * 0.5, center.y - bsz * 0.5, bsz, bsz), false)
 		_overlay.draw_rect(Rect2(center.x - bsz * 0.5 - 2.0, center.y - bsz * 0.5 - 2.0, bsz + 4.0, bsz + 4.0), Color(0.42, 0.98, 0.56, 0.95 * pulse_a), false, 3.0)
@@ -635,13 +680,14 @@ func _on_overlay_draw() -> void:
 			var isz: float = 40.0
 			_overlay.draw_texture_rect(_tex_res_icon, Rect2(center.x - isz * 0.5, center.y - isz * 0.5, isz, isz), false)
 
-	# Fire crisis red alarm border & extinguish progress bar
-	if fire_active:
+	# Fire or Raid emergency alarm border
+	if fire_active or raid_alarm_active:
 		var alarm_a: float = 0.45 + 0.50 * (0.5 + 0.5 * sin(_light_phase * 9.5))
 		_overlay.draw_rect(Rect2(3, 3, w - 6, h - 6), Color(0.96, 0.24, 0.16, alarm_a), false, 3.5)
-		var bar_w: float = w - 40.0
-		_overlay.draw_rect(Rect2(20, 14, bar_w, 8), Color(0.08, 0.04, 0.04, 0.92), true)
-		_overlay.draw_rect(Rect2(21, 15, (bar_w - 2.0) * clampf(fire_hp / 100.0, 0.0, 1.0), 6), Color(0.96, 0.34, 0.18, 1.0), true)
+		if fire_active:
+			var bar_w: float = w - 40.0
+			_overlay.draw_rect(Rect2(20, 14, bar_w, 8), Color(0.08, 0.04, 0.04, 0.92), true)
+			_overlay.draw_rect(Rect2(21, 15, (bar_w - 2.0) * clampf(fire_hp / 100.0, 0.0, 1.0), 6), Color(0.96, 0.34, 0.18, 1.0), true)
 
 	# Drag-and-drop highlight overlay (green = open slot, amber = swap/full)
 	if _drag_highlight_mode > 0:

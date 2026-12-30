@@ -1,12 +1,13 @@
 extends Node2D
 class_name VaultManager
 
-## Phase 2 Vault Manager:
+## Phase 3 Vault Manager:
 ## - 8-floor underground grid (strictly >= col 1, aligned with Vault Door left edge)
 ## - Build, Excavate, Auto-Merge (2x/3x), Upgrade (Lv 1-3), Demolish with connectivity lock
-## - Named Pixel Dwellers with 5 stats, Drag-and-Drop assignment, On-Demand Elevator Cab
-## - Real-time Energy/Water/Food economy, Production & Collect popups, Rush & Fire Crisis
-## - Wasteland wanderers arriving on the left surface road
+## - Named Pixel Dwellers with 5 stats, Equipment, Meds, Drag-and-Drop assignment, On-Demand Elevator Cab
+## - Real-time Energy/Water/Food/Medbay/Science economy, Production & Collect popups, Rush & Fire Crisis
+## - Wasteland Expeditions with live Turkish event logs & loot collection
+## - Periodic Raider Door Attacks & room-by-room Combat
 
 signal vault_state_changed(state: Dictionary)
 signal room_selected(room: VaultRoom)
@@ -15,6 +16,7 @@ signal build_mode_changed(room_id: String)
 signal feedback_message(text: String)
 signal empty_space_tapped()
 signal resource_collected(world_pos: Vector2, resource_key: String)
+signal expedition_setup_requested(dweller: PixelDweller)
 
 const NUM_FLOORS: int = 8
 const NUM_COLS: int = 7
@@ -26,13 +28,19 @@ const ELEVATOR_WIDTH: float = 120.0
 const FLOOR_HEIGHT: float = 168.0
 const GRID_ORIGIN_Y: float = 480.0
 const ELEVATOR_X: float = 580.0
-const ELEVATOR_SPEED: float = 230.0
+const ELEVATOR_SPEED: float = 280.0  # ~22% faster elevator cab
 
 const WANDERER_NAMES: Array[String] = [
 	"Arda", "Selin", "Tarik", "Mina", "Bora", "Elif", "Cem", "Nehir", "Ozan", "Zeynep"
 ]
 
+const LOOT_POOL_ITEMS: Array[String] = [
+	"wpn_rusty_pipe", "wpn_pistol_10mm", "wpn_shotgun", "wpn_laser_rifle",
+	"out_engineer", "out_scout", "out_chef", "out_steel_vest", "out_lucky_coat"
+]
+
 var rooms_defs: Dictionary = {}
+var items_defs: Dictionary = {}
 var grid_config: Dictionary = {}
 
 # Live Vault Resources
@@ -44,16 +52,28 @@ var energy_max: int = 100
 var water_max: int = 40
 var food_max: int = 40
 var dwellers_max: int = 6
-var item_storage_max: int = 10
+var item_storage_max: int = 12
+
+# Phase 3 Inventory & Medical Supplies
+var inventory_items: Array[String] = [
+	"wpn_rusty_pipe", "wpn_pistol_10mm", "out_engineer", "out_scout"
+]
+var stimpaks: int = 3
+var radaways: int = 2
+var stimpak_max: int = 10
+var radaway_max: int = 10
 
 var _grid: Array = []          # [floor][col] -> VaultRoom or null
 var _rooms: Array[VaultRoom] = []
 var _dwellers: Array[PixelDweller] = []
 var _visitors: Array[PixelDweller] = []
+var _raiders: Array[RaiderUnit] = []
+var _expeditions: Array[Dictionary] = []
 var _build_counts: Dictionary = {}
 
 var _rooms_container: Node2D
 var _dwellers_container: Node2D
+var _raiders_container: Node2D
 var _fx_container: Node2D
 var _elevator_car: Sprite2D
 var _elevator_light: PointLight2D
@@ -67,8 +87,19 @@ var _dragged_dweller: PixelDweller = null
 
 var _pulse_time: float = 0.0
 var _hud_sync_timer: float = 0.0
-var _visitor_timer: float = 10.0  # First wasteland wanderer arrives 10s after start!
+var _visitor_timer: float = 12.0  # First wasteland wanderer arrives 12s after start
 var _visitor_name_idx: int = 0
+
+# Raider Door Attack state
+var _raid_timer: float = 130.0
+var _raid_active: bool = false
+var _raid_breached: bool = false
+var _raid_door_hp: float = 100.0
+var _raid_door_max_hp: float = 100.0
+var _raid_room_queue: Array[VaultRoom] = []
+var _raid_current_room: VaultRoom = null
+var _raid_combat_timer: float = 0.0
+var _raid_room_clear_timer: float = 0.0
 
 # On-demand real Elevator state machine
 enum ElevState { IDLE, TO_PICKUP, TO_DEST }
@@ -81,6 +112,7 @@ var _elev_y: float = GRID_ORIGIN_Y + 26.0
 func _ready() -> void:
 	_icon_caps = load("res://assets/sprites/icon_caps.png")
 	_load_rooms_data()
+	_load_items_data()
 	_init_grid()
 
 	_rooms_container = Node2D.new()
@@ -92,6 +124,11 @@ func _ready() -> void:
 	_dwellers_container.z_index = 8
 	add_child(_dwellers_container)
 
+	_raiders_container = Node2D.new()
+	_raiders_container.name = "Raiders"
+	_raiders_container.z_index = 9
+	add_child(_raiders_container)
+
 	_fx_container = Node2D.new()
 	_fx_container.name = "FloatingFX"
 	_fx_container.z_index = 30
@@ -101,19 +138,21 @@ func _ready() -> void:
 	_build_starter_vault()
 	_recalculate_caps_and_power()
 	energy = float(energy_max) * 0.85
-	water = float(water_max) * 0.82
-	food = float(food_max) * 0.82
+	water = float(water_max) * 0.84
+	food = float(food_max) * 0.84
 	_emit_state()
 
 
 func _process(delta: float) -> void:
 	_pulse_time += delta
-	if not _build_room_id.is_empty():
+	if not _build_room_id.is_empty() or _dragged_dweller != null:
 		queue_redraw()
 
 	_tick_elevator(delta)
 	_tick_economy_and_rooms(delta)
 	_tick_visitor_spawner(delta)
+	_tick_expeditions(delta)
+	_tick_raid(delta)
 
 	_hud_sync_timer += delta
 	if _hud_sync_timer >= 0.4:
@@ -188,6 +227,8 @@ func get_buildable_room_defs() -> Array[Dictionary]:
 		"power_generator",
 		"water_treatment",
 		"hydroponics",
+		"medbay",
+		"science_lab",
 		"living_quarters",
 		"storage",
 		"elevator",
@@ -196,6 +237,152 @@ func get_buildable_room_defs() -> Array[Dictionary]:
 		if rooms_defs.has(rid):
 			result.append(rooms_defs[rid])
 	return result
+
+
+func get_item_def(item_id: String) -> Dictionary:
+	return items_defs.get(item_id, {})
+
+
+func get_inventory_summary() -> Dictionary:
+	var weapons: Dictionary = {}
+	var outfits: Dictionary = {}
+	for iid in inventory_items:
+		var def: Dictionary = items_defs.get(iid, {})
+		var t: String = str(def.get("type", ""))
+		if t == "weapon":
+			weapons[iid] = int(weapons.get(iid, 0)) + 1
+		elif t == "outfit":
+			outfits[iid] = int(outfits.get(iid, 0)) + 1
+	return {
+		"weapons": weapons,
+		"outfits": outfits,
+		"total_items": inventory_items.size(),
+		"max_items": item_storage_max,
+		"stimpaks": stimpaks,
+		"stimpak_max": stimpak_max,
+		"radaways": radaways,
+		"radaway_max": radaway_max,
+	}
+
+
+func get_expeditions() -> Array[Dictionary]:
+	return _expeditions
+
+
+func cycle_dweller_weapon(dweller: PixelDweller) -> void:
+	if dweller == null or not is_instance_valid(dweller) or dweller.is_visitor:
+		return
+	var avail: Array[String] = []
+	for iid in inventory_items:
+		var def: Dictionary = items_defs.get(iid, {})
+		if str(def.get("type", "")) == "weapon" and not avail.has(iid):
+			avail.append(iid)
+
+	var prev_id: String = dweller.equipped_weapon_id
+	if avail.is_empty():
+		if not prev_id.is_empty():
+			inventory_items.append(prev_id)
+			dweller.equip_weapon("", {})
+			feedback_message.emit("%s silahını depoya bıraktı." % dweller.dweller_name)
+			_emit_state()
+			dweller_selected.emit(dweller)
+		else:
+			feedback_message.emit("Depoda kuşanılacak silah yok.")
+		return
+
+	# Pick next weapon in sorted list; if prev was equipped, return it to inventory
+	avail.sort()
+	var pick_id: String = avail[0]
+	if not prev_id.is_empty():
+		for cid in avail:
+			if cid > prev_id:
+				pick_id = cid
+				break
+		inventory_items.append(prev_id)
+	var idx: int = inventory_items.find(pick_id)
+	if idx >= 0:
+		inventory_items.remove_at(idx)
+	var wdef: Dictionary = items_defs.get(pick_id, {})
+	dweller.equip_weapon(pick_id, wdef)
+	feedback_message.emit("%s → %s kuşandı (%d-%d Hasar)." % [
+		dweller.dweller_name, str(wdef.get("name", pick_id)),
+		int(wdef.get("damage_min", 2)), int(wdef.get("damage_max", 4))
+	])
+	_emit_state()
+	dweller_selected.emit(dweller)
+
+
+func cycle_dweller_outfit(dweller: PixelDweller) -> void:
+	if dweller == null or not is_instance_valid(dweller) or dweller.is_visitor:
+		return
+	var avail: Array[String] = []
+	for iid in inventory_items:
+		var def: Dictionary = items_defs.get(iid, {})
+		if str(def.get("type", "")) == "outfit" and not avail.has(iid):
+			avail.append(iid)
+
+	var prev_id: String = dweller.equipped_outfit_id
+	if avail.is_empty():
+		if not prev_id.is_empty():
+			inventory_items.append(prev_id)
+			dweller.equip_outfit("", {})
+			feedback_message.emit("%s kıyafetini depoya bıraktı." % dweller.dweller_name)
+			_emit_state()
+			dweller_selected.emit(dweller)
+		else:
+			feedback_message.emit("Depoda kuşanılacak kıyafet yok.")
+		return
+
+	avail.sort()
+	var pick_id: String = avail[0]
+	if not prev_id.is_empty():
+		for cid in avail:
+			if cid > prev_id:
+				pick_id = cid
+				break
+		inventory_items.append(prev_id)
+	var idx: int = inventory_items.find(pick_id)
+	if idx >= 0:
+		inventory_items.remove_at(idx)
+	var odef: Dictionary = items_defs.get(pick_id, {})
+	dweller.equip_outfit(pick_id, odef)
+	feedback_message.emit("%s → %s giydi." % [dweller.dweller_name, str(odef.get("name", pick_id))])
+	_emit_state()
+	dweller_selected.emit(dweller)
+
+
+func use_stimpak_on(dweller: PixelDweller) -> void:
+	if dweller == null or not is_instance_valid(dweller):
+		return
+	if stimpaks <= 0:
+		feedback_message.emit("Depoda Stimpack kalmadı! Revir inşa et.")
+		return
+	if dweller.hp >= dweller.max_hp - 0.5:
+		feedback_message.emit("%s zaten tam sağlıklı." % dweller.dweller_name)
+		return
+	stimpaks -= 1
+	dweller.use_stimpak()
+	_spawn_floating_text(dweller.global_position + Vector2(0, -68), "+CAN", Color(0.45, 0.96, 0.52, 1.0))
+	feedback_message.emit("%s için Stimpack kullanıldı (Kalan: %d)." % [dweller.dweller_name, stimpaks])
+	_emit_state()
+	dweller_selected.emit(dweller)
+
+
+func use_radaway_on(dweller: PixelDweller) -> void:
+	if dweller == null or not is_instance_valid(dweller):
+		return
+	if radaways <= 0:
+		feedback_message.emit("Depoda RadAway kalmadı! Bilim Laboratuvarı inşa et.")
+		return
+	if dweller.radiation <= 0.5:
+		feedback_message.emit("%s radyasyon etkisinde değil." % dweller.dweller_name)
+		return
+	radaways -= 1
+	dweller.use_radaway()
+	_spawn_floating_text(dweller.global_position + Vector2(0, -68), "-RAD", Color(0.95, 0.80, 0.35, 1.0))
+	feedback_message.emit("%s için RadAway kullanıldı (Kalan: %d)." % [dweller.dweller_name, radaways])
+	_emit_state()
+	dweller_selected.emit(dweller)
 
 
 func get_room_build_cost(room_id: String, floor_idx: int) -> Dictionary:
@@ -225,6 +412,7 @@ func on_dweller_drag_started(dweller: Node2D, world_pos: Vector2) -> void:
 	_dragged_dweller = dweller as PixelDweller
 	_dragged_dweller.begin_drag(world_pos)
 	_update_room_drag_highlights(_dragged_dweller)
+	queue_redraw()
 
 
 func on_dweller_drag_moved(world_pos: Vector2) -> void:
@@ -238,6 +426,16 @@ func on_dweller_drag_ended(world_pos: Vector2) -> void:
 	var d: PixelDweller = _dragged_dweller
 	_dragged_dweller = null
 	_clear_room_drag_highlights()
+	queue_redraw()
+
+	# Dropping an existing vault dweller onto the open Wasteland road -> Expedition Setup!
+	if not d.is_visitor and world_pos.x < 100.0 and world_pos.y >= 440.0 and world_pos.y <= 720.0:
+		d.cancel_drag()
+		if _raid_active:
+			feedback_message.emit("Baskın sürerken keşfe çıkılamaz!")
+			return
+		expedition_setup_requested.emit(d)
+		return
 
 	var target_room: VaultRoom = _find_room_at(world_pos)
 	if target_room == null or target_room.room_id == "elevator" or target_room.get_max_dwellers() <= 0:
@@ -391,11 +589,19 @@ func _collect_from_room(room: VaultRoom) -> void:
 	var rkey: String = str(res["resource"])
 	var amt: int = int(res["amount"])
 	_add_resource(rkey, amt)
-	var sym_map: Dictionary = {"energy": "⚡", "water": "💧", "food": "🍖"}
+	var sym_map: Dictionary = {
+		"energy": "⚡",
+		"water": "💧",
+		"food": "🍖",
+		"stimpak": "STIM",
+		"radaway": "RAD",
+	}
 	var col_map: Dictionary = {
 		"energy": Color(0.98, 0.82, 0.36, 1.0),
 		"water": Color(0.55, 0.86, 0.96, 1.0),
 		"food": Color(0.48, 0.92, 0.54, 1.0),
+		"stimpak": Color(0.96, 0.42, 0.38, 1.0),
+		"radaway": Color(0.96, 0.84, 0.32, 1.0),
 	}
 	var origin: Vector2 = room.get_world_rect().get_center()
 	_spawn_floating_text(origin, "+%d %s" % [amt, str(sym_map.get(rkey, ""))], col_map.get(rkey, Color.WHITE))
@@ -545,15 +751,20 @@ func demolish_selected_room() -> void:
 # --- Internal Economy, Fire, Elevator & Visitor Loops ---
 
 func _tick_economy_and_rooms(delta: float) -> void:
-	# 1. Gentle balanced resource consumption
+	# 1. Gentle balanced resource consumption (35% softer Water & Food drain in Phase 3)
 	var powered_non_gen: int = 0
 	for r in _rooms:
 		if r.room_id != "power_generator" and r.room_id != "vault_entrance" and r.is_powered:
 			powered_non_gen += r.width_cells
 
-	var energy_drain: float = (0.05 + float(powered_non_gen) * 0.08) * delta
-	var water_drain: float = float(_dwellers.size()) * 0.055 * delta
-	var food_drain: float = float(_dwellers.size()) * 0.055 * delta
+	var inside_count: int = 0
+	for d in _dwellers:
+		if is_instance_valid(d) and not _is_dweller_on_expedition(d):
+			inside_count += 1
+
+	var energy_drain: float = (0.045 + float(powered_non_gen) * 0.072) * delta
+	var water_drain: float = float(inside_count) * 0.036 * delta
+	var food_drain: float = float(inside_count) * 0.036 * delta
 
 	energy = maxf(0.0, energy - energy_drain)
 	water = maxf(0.0, water - water_drain)
@@ -577,28 +788,31 @@ func _tick_economy_and_rooms(delta: float) -> void:
 				caps += 15
 				_spawn_floating_text(r.get_world_rect().get_center(), "SÖNDÜRÜLDÜ! +15 Hurda", Color(0.55, 0.90, 0.56, 1.0))
 				feedback_message.emit("%s yangını söndürüldü (+15 Hurda)." % str(r.room_def.get("name", "")))
-		elif r.is_production_room():
+		elif r.is_production_room() and not (_raid_active and _raid_current_room == r):
 			var stat_key: String = r.get_affinity_stat_key()
 			var stat_sum: int = 0
 			for w in workers:
 				stat_sum += w.get_stat(stat_key)
 			r.tick_production(delta, stat_sum, workers.size())
 
-	# 4. Dweller vitals based on water & food levels
+	# 4. Dweller vitals based on water & food levels (skip explorers)
 	var low_water: bool = water < float(water_max) * 0.12
 	var low_food: bool = food < float(food_max) * 0.12
 	for d in _dwellers:
+		if not is_instance_valid(d) or _is_dweller_on_expedition(d):
+			continue
 		if low_water:
-			d.radiation = minf(45.0, d.radiation + delta * 0.35)
-			d.happiness = maxf(10.0, d.happiness - delta * 0.5)
+			d.radiation = minf(45.0, d.radiation + delta * 0.30)
+			d.happiness = maxf(10.0, d.happiness - delta * 0.45)
 		else:
 			d.radiation = maxf(0.0, d.radiation - delta * 0.25)
 
 		if low_food:
-			d.hp = maxf(15.0, d.hp - delta * 0.4)
-			d.happiness = maxf(10.0, d.happiness - delta * 0.5)
+			d.hp = maxf(15.0, d.hp - delta * 0.35)
+			d.happiness = maxf(10.0, d.happiness - delta * 0.45)
 		else:
-			if not (d.assigned_room != null and d.assigned_room.is_on_fire()):
+			var in_crisis: bool = (d.assigned_room != null and d.assigned_room.is_on_fire()) or d.state == PixelDweller.State.COMBAT
+			if not in_crisis:
 				d.hp = minf(d.max_hp, d.hp + delta * 0.6)
 			if not low_water:
 				d.happiness = minf(96.0, d.happiness + delta * 0.15)
@@ -701,6 +915,411 @@ func _reposition_waiting_visitors() -> void:
 		var v: PixelDweller = _visitors[i]
 		if is_instance_valid(v):
 			v.set_visitor_wait_x(46.0 - float(i) * 110.0)
+
+
+# --- Phase 3: Wasteland Expedition System ---
+
+func _is_dweller_on_expedition(d: PixelDweller) -> bool:
+	for ex in _expeditions:
+		if ex.get("dweller", null) == d:
+			return true
+	return false
+
+
+func start_expedition(dweller: PixelDweller, stim_count: int, rad_count: int) -> void:
+	if dweller == null or not is_instance_valid(dweller) or dweller.is_visitor:
+		return
+	if _is_dweller_on_expedition(dweller):
+		feedback_message.emit("%s zaten keşifte!" % dweller.dweller_name)
+		return
+	var s_use: int = clampi(stim_count, 0, stimpaks)
+	var r_use: int = clampi(rad_count, 0, radaways)
+	stimpaks -= s_use
+	radaways -= r_use
+
+	var entrance: VaultRoom = _find_vault_entrance()
+	if entrance != null:
+		entrance.play_vault_door_open_close()
+
+	dweller.command_depart_expedition(GRID_ORIGIN_Y + FLOOR_HEIGHT - 28.0)
+
+	var exp_data: Dictionary = {
+		"dweller": dweller,
+		"elapsed": 0.0,
+		"event_timer": randf_range(12.0, 16.0),
+		"returning": false,
+		"return_timer": 0.0,
+		"ready_to_collect": false,
+		"stimpaks": s_use,
+		"radaways": r_use,
+		"caps_found": 0,
+		"items_found": [] as Array[String],
+		"logs": ["[00:00] %s çorak araziye adım attı." % dweller.dweller_name] as Array[String],
+	}
+	_expeditions.append(exp_data)
+	_emit_state()
+	feedback_message.emit("%s çorak yüzey keşfine çıktı!" % dweller.dweller_name)
+
+
+func recall_expedition(exp_idx: int) -> void:
+	if exp_idx < 0 or exp_idx >= _expeditions.size():
+		return
+	var ex: Dictionary = _expeditions[exp_idx]
+	if bool(ex["returning"]) or bool(ex["ready_to_collect"]):
+		return
+	ex["returning"] = true
+	ex["return_timer"] = clampf(float(ex["elapsed"]) * 0.25, 8.0, 14.0)
+	var d: PixelDweller = ex["dweller"]
+	var logs: Array = ex["logs"]
+	logs.append("[%s] Sığınak çağrısı alındı! Dönüş yoluna geçildi." % _fmt_exp_time(float(ex["elapsed"])))
+	feedback_message.emit("%s geri çağrıldı (~%ds içinde kapıda olacak)." % [d.dweller_name, int(round(float(ex["return_timer"])))])
+	_emit_state()
+
+
+func collect_expedition(exp_idx: int) -> void:
+	if exp_idx < 0 or exp_idx >= _expeditions.size():
+		return
+	var ex: Dictionary = _expeditions[exp_idx]
+	if not bool(ex["ready_to_collect"]):
+		return
+	var d: PixelDweller = ex["dweller"]
+	var found_caps: int = int(ex["caps_found"])
+	var found_items: Array = ex["items_found"]
+	var left_stims: int = int(ex["stimpaks"])
+	var left_rads: int = int(ex["radaways"])
+
+	caps += found_caps
+	stimpaks = mini(stimpak_max, stimpaks + left_stims)
+	radaways = mini(radaway_max, radaways + left_rads)
+	for iid in found_items:
+		inventory_items.append(str(iid))
+
+	_expeditions.remove_at(exp_idx)
+
+	var entrance: VaultRoom = _find_vault_entrance()
+	if entrance != null:
+		entrance.play_vault_door_open_close()
+	var dest: VaultRoom = _find_room_with_free_slot(entrance)
+	if dest == null:
+		dest = entrance
+	if dest != null and is_instance_valid(d):
+		d.command_move_to_room(dest)
+		d.trigger_cheer(2.0)
+
+	if found_caps > 0 and entrance != null:
+		var origin: Vector2 = entrance.get_world_rect().get_center()
+		_spawn_floating_text(origin, "+%d Hurda" % found_caps, Color(0.96, 0.80, 0.42, 1.0))
+		resource_collected.emit(origin, "caps")
+
+	feedback_message.emit("%s keşiften döndü! +%d Hurda, %d eşya depoya eklendi." % [
+		d.dweller_name, found_caps, found_items.size()
+	])
+	_emit_state()
+
+
+func _tick_expeditions(delta: float) -> void:
+	if _expeditions.is_empty():
+		return
+	for i in range(_expeditions.size()):
+		var ex: Dictionary = _expeditions[i]
+		var d: PixelDweller = ex["dweller"]
+		if not is_instance_valid(d):
+			continue
+		if bool(ex["ready_to_collect"]):
+			continue
+
+		if bool(ex["returning"]):
+			ex["return_timer"] = float(ex["return_timer"]) - delta
+			if float(ex["return_timer"]) <= 0.0:
+				ex["ready_to_collect"] = true
+				d.command_return_from_expedition(GRID_ORIGIN_Y + FLOOR_HEIGHT - 28.0, 20.0 - float(i) * 44.0)
+				var logs: Array = ex["logs"]
+				logs.append("[%s] Sığınak Kapısına ulaşıldı! İçeri alınmayı bekliyor." % _fmt_exp_time(float(ex["elapsed"])))
+				feedback_message.emit("%s keşiften döndü! Ganimeti topla ve içeri al." % d.dweller_name)
+				_emit_state()
+			continue
+
+		ex["elapsed"] = float(ex["elapsed"]) + delta
+		ex["event_timer"] = float(ex["event_timer"]) - delta
+		if float(ex["event_timer"]) <= 0.0:
+			ex["event_timer"] = randf_range(12.0, 18.0)
+			_generate_expedition_event(ex)
+
+
+func _generate_expedition_event(ex: Dictionary) -> void:
+	var d: PixelDweller = ex["dweller"]
+	var logs: Array = ex["logs"]
+	var tstr: String = _fmt_exp_time(float(ex["elapsed"]))
+	var luck: int = d.get_stat("L")
+	var perc: int = d.get_stat("P")
+	var endu: int = d.get_stat("E")
+	var w_avg: float = float(d.weapon_dmg_min + d.weapon_dmg_max) * 0.5
+
+	var roll: int = randi_range(1, 100)
+	if roll <= 38:
+		# Scavenge Hurda / Caps
+		var locs: Array[String] = [
+			"Terk edilmiş benzinlik",
+			"Çökmüş hastane deposu",
+			"Paslı konvoy enkazı",
+			"Eski metro istasyonu",
+		]
+		var loc: String = locs[randi() % locs.size()]
+		var found: int = randi_range(18, 42) + luck * 5 + perc * 2
+		ex["caps_found"] = int(ex["caps_found"]) + found
+		logs.append("[%s] %s tarandı: +%d Hurda bulundu." % [tstr, loc, found])
+	elif roll <= 68:
+		# Mutant / Raider encounter
+		var foes: Array[String] = ["Radyasyonlu Mutant", "Çöl Akrebi", "Yalnız Yağmacı", "Vahşi Gulyabani"]
+		var foe: String = foes[randi() % foes.size()]
+		var dmg: float = maxf(6.0, randf_range(12.0, 26.0) - w_avg * 0.85 - float(endu) * 0.9)
+		var rad: float = randf_range(3.0, 8.0)
+		d.hp = maxf(10.0, d.hp - dmg)
+		d.radiation = minf(60.0, d.radiation + rad)
+		var bounty: int = randi_range(15, 34) + luck * 3
+		ex["caps_found"] = int(ex["caps_found"]) + bounty
+		logs.append("[%s] %s ile çatışma! -%d Can, +%d Hurda." % [tstr, foe, int(round(dmg)), bounty])
+	else:
+		# Item loot discovery!
+		var iid: String = LOOT_POOL_ITEMS[randi() % LOOT_POOL_ITEMS.size()]
+		var idef: Dictionary = items_defs.get(iid, {})
+		var iname: String = str(idef.get("name", iid))
+		var items_arr: Array = ex["items_found"]
+		items_arr.append(iid)
+		logs.append("[%s] Kilitli sandık açıldı: %s bulundu!" % [tstr, iname])
+
+	# Auto-use Stimpack if HP < 52%
+	if d.hp < d.max_hp * 0.52 and int(ex["stimpaks"]) > 0:
+		ex["stimpaks"] = int(ex["stimpaks"]) - 1
+		d.hp = minf(d.max_hp, d.hp + d.max_hp * 0.5)
+		logs.append("[%s] Otomatik Stimpack kullanıldı (Kalan: %d)." % [tstr, int(ex["stimpaks"])])
+
+	# Auto-use RadAway if Rad >= 20%
+	if d.radiation >= 20.0 and int(ex["radaways"]) > 0:
+		ex["radaways"] = int(ex["radaways"]) - 1
+		d.radiation = maxf(0.0, d.radiation - 50.0)
+		logs.append("[%s] Otomatik RadAway kullanıldı (Kalan: %d)." % [tstr, int(ex["radaways"])])
+
+	# Safety auto-recall if HP critical and out of Stimpacks
+	if d.hp <= d.max_hp * 0.24 and int(ex["stimpaks"]) <= 0:
+		ex["returning"] = true
+		ex["return_timer"] = 9.0
+		logs.append("[%s] Can kritik seviyede! Acil dönüş başlatıldı." % tstr)
+
+	if logs.size() > 28:
+		logs.pop_front()
+
+
+func _fmt_exp_time(sec: float) -> String:
+	var s: int = int(sec)
+	return "%02d:%02d" % [s / 60, s % 60]
+
+
+# --- Phase 3: Raider Door Attacks & Combat ---
+
+func _tick_raid(delta: float) -> void:
+	if not _raid_active:
+		var inside_dwellers: int = 0
+		for d in _dwellers:
+			if is_instance_valid(d) and not _is_dweller_on_expedition(d):
+				inside_dwellers += 1
+		if inside_dwellers >= 3 and not _any_room_on_fire():
+			_raid_timer -= delta
+			if _raid_timer <= 0.0:
+				_raid_timer = randf_range(185.0, 240.0)
+				_start_raider_attack()
+		return
+
+	# Remove dead raiders
+	for i in range(_raiders.size() - 1, -1, -1):
+		var ra: RaiderUnit = _raiders[i]
+		if not is_instance_valid(ra) or ra.state == RaiderUnit.State.DEAD:
+			if is_instance_valid(ra):
+				ra.queue_free()
+			_raiders.remove_at(i)
+
+	if _raiders.is_empty():
+		_finish_raid(true)
+		return
+
+	var entrance: VaultRoom = _find_vault_entrance()
+	if not _raid_breached:
+		var attackers_at_door: int = 0
+		for ra in _raiders:
+			if ra.state == RaiderUnit.State.ATTACKING_DOOR:
+				attackers_at_door += 1
+		if attackers_at_door > 0:
+			_raid_door_hp = maxf(0.0, _raid_door_hp - float(attackers_at_door) * 6.5 * delta)
+			if entrance != null:
+				entrance.set_door_hp_display(true, _raid_door_hp / maxf(1.0, _raid_door_max_hp))
+			if _raid_door_hp <= 0.0:
+				_breach_vault_door()
+		return
+
+	# Raiders have breached inside -> fight room by room
+	if _raid_current_room == null or not is_instance_valid(_raid_current_room):
+		_advance_raiders_to_next_room()
+		return
+
+	var fighting_raiders: Array[RaiderUnit] = []
+	for ra in _raiders:
+		if ra.state == RaiderUnit.State.FIGHTING_IN_ROOM:
+			fighting_raiders.append(ra)
+	if fighting_raiders.is_empty():
+		return
+
+	var defenders: Array[PixelDweller] = get_room_active_workers(_raid_current_room)
+	if defenders.is_empty():
+		_raid_room_clear_timer += delta
+		if _raid_room_clear_timer >= 3.2:
+			_raid_room_clear_timer = 0.0
+			_advance_raiders_to_next_room()
+		return
+
+	_raid_room_clear_timer = 0.0
+	for def in defenders:
+		def.set_combat_mode(true)
+
+	_raid_combat_timer += delta
+	if _raid_combat_timer >= 0.85:
+		_raid_combat_timer = 0.0
+		# Defenders shoot raiders
+		for def in defenders:
+			if _raiders.is_empty():
+				break
+			var target: RaiderUnit = fighting_raiders[randi() % fighting_raiders.size()]
+			if not is_instance_valid(target) or target.state == RaiderUnit.State.DEAD:
+				continue
+			var dmg: int = def.roll_weapon_damage() + int(def.get_stat("S") / 3)
+			def.play_combat_shot(target.position.x)
+			_spawn_floating_text(target.position + Vector2(0, -64), "-%d" % dmg, Color(0.98, 0.86, 0.36, 1.0))
+			if target.take_damage(float(dmg)):
+				_spawn_floating_text(target.position + Vector2(0, -82), "ETKİSİZ!", Color(0.45, 0.96, 0.52, 1.0))
+
+		# Surviving raiders shoot back
+		for ra in fighting_raiders:
+			if not is_instance_valid(ra) or ra.state == RaiderUnit.State.DEAD:
+				continue
+			var victim: PixelDweller = defenders[randi() % defenders.size()]
+			var rdmg: float = maxf(2.0, randf_range(4.0, 7.5) - float(victim.get_stat("E")) * 0.35)
+			ra.fire_visual(victim.position.x)
+			victim.hp = maxf(12.0, victim.hp - rdmg)
+			_spawn_floating_text(victim.position + Vector2(0, -64), "-%d" % int(round(rdmg)), Color(0.96, 0.34, 0.28, 1.0))
+
+
+func _start_raider_attack() -> void:
+	var entrance: VaultRoom = _find_vault_entrance()
+	if entrance == null:
+		return
+	_raid_active = true
+	_raid_breached = false
+	_raid_door_max_hp = 90.0 + float(entrance.level - 1) * 45.0
+	_raid_door_hp = _raid_door_max_hp
+	_raid_current_room = null
+	_raid_room_queue.clear()
+	_raid_combat_timer = 0.0
+	_raid_room_clear_timer = 0.0
+
+	entrance.set_raid_alarm(true)
+	entrance.set_door_hp_display(true, 1.0)
+
+	var raider_count: int = 2 if _dwellers.size() < 6 else 3
+	var road_y: float = GRID_ORIGIN_Y + FLOOR_HEIGHT - 28.0
+	for i in range(raider_count):
+		var ra := RaiderUnit.new()
+		ra.setup(-310.0 - float(i) * 52.0, 74.0 - float(i) * 38.0, road_y, 58.0 + float(_dwellers.size()) * 3.0)
+		_raiders_container.add_child(ra)
+		_raiders.append(ra)
+
+	feedback_message.emit("ALARM! %d Yağmacı Sığınak Kapısına saldırıyor!" % raider_count)
+	_emit_state()
+
+
+func _breach_vault_door() -> void:
+	_raid_breached = true
+	var entrance: VaultRoom = _find_vault_entrance()
+	if entrance != null:
+		entrance.force_vault_door_open(true)
+		entrance.set_door_hp_display(false, 0.0)
+	_raid_room_queue.clear()
+	for r in _rooms:
+		if r.floor_idx == 0 and r.room_id != "elevator":
+			_raid_room_queue.append(r)
+	_raid_room_queue.sort_custom(func(a: VaultRoom, b: VaultRoom) -> bool:
+		return a.start_col < b.start_col
+	)
+	feedback_message.emit("Sığınak Kapısı kırıldı! Yağmacılar içeri giriyor!")
+	_advance_raiders_to_next_room()
+
+
+func _advance_raiders_to_next_room() -> void:
+	if _raid_current_room != null and is_instance_valid(_raid_current_room):
+		_raid_current_room.set_raid_alarm(false)
+		for d in get_room_occupants(_raid_current_room):
+			d.set_combat_mode(false)
+
+	if _raid_room_queue.is_empty():
+		# Raiders stole some caps and fled
+		var stolen: int = mini(caps, 45)
+		caps -= stolen
+		feedback_message.emit("Yağmacılar %d Hurda yağmalayıp kaçtı!" % stolen)
+		_finish_raid(false)
+		return
+
+	_raid_current_room = _raid_room_queue.pop_front()
+	_raid_current_room.set_raid_alarm(true)
+	for ra in _raiders:
+		if is_instance_valid(ra) and ra.state != RaiderUnit.State.DEAD:
+			ra.command_invade_room(_raid_current_room)
+
+
+func _finish_raid(defeated_by_dwellers: bool) -> void:
+	_raid_active = false
+	_raid_breached = false
+	for ra in _raiders:
+		if is_instance_valid(ra):
+			ra.queue_free()
+	_raiders.clear()
+
+	for r in _rooms:
+		r.set_raid_alarm(false)
+		if r.room_id == "vault_entrance":
+			r.set_door_hp_display(false, 1.0)
+			r.force_vault_door_open(false)
+
+	for d in _dwellers:
+		if is_instance_valid(d) and d.state == PixelDweller.State.COMBAT:
+			d.set_combat_mode(false)
+			if defeated_by_dwellers:
+				d.happiness = minf(100.0, d.happiness + 6.0)
+				d.trigger_cheer(2.2)
+
+	if defeated_by_dwellers:
+		var loot_caps: int = randi_range(45, 85)
+		caps += loot_caps
+		var loot_msg: String = "Baskın püskürtüldü! +%d Hurda" % loot_caps
+		if randf() <= 0.55:
+			var drop_id: String = LOOT_POOL_ITEMS[randi() % LOOT_POOL_ITEMS.size()]
+			inventory_items.append(drop_id)
+			var dname: String = str(items_defs.get(drop_id, {}).get("name", drop_id))
+			loot_msg += " ve %s" % dname
+		loot_msg += " kazanıldı!"
+		if _raid_current_room != null and is_instance_valid(_raid_current_room):
+			var cpos: Vector2 = _raid_current_room.get_world_rect().get_center()
+			_spawn_floating_text(cpos, "+%d Hurda" % loot_caps, Color(0.96, 0.80, 0.42, 1.0))
+			resource_collected.emit(cpos, "caps")
+		feedback_message.emit(loot_msg)
+
+	_raid_current_room = null
+	_raid_room_queue.clear()
+	_emit_state()
+
+
+func _any_room_on_fire() -> bool:
+	for r in _rooms:
+		if r.fire_active:
+			return true
+	return false
 
 
 # --- Grid, Build & Auto-Merge ---
@@ -939,6 +1558,10 @@ func _add_resource(rkey: String, amt: int) -> void:
 		water = minf(float(water_max), water + float(amt))
 	elif rkey == "food":
 		food = minf(float(food_max), food + float(amt))
+	elif rkey == "stimpak":
+		stimpaks = mini(stimpak_max, stimpaks + amt)
+	elif rkey == "radaway":
+		radaways = mini(radaway_max, radaways + amt)
 
 
 func _spawn_floating_text(world_pos: Vector2, text: String, col: Color) -> void:
@@ -965,7 +1588,9 @@ func _recalculate_caps_and_power() -> void:
 	var w_cap: int = 40
 	var f_cap: int = 40
 	var p_cap: int = 0
-	var i_cap: int = 0
+	var i_cap: int = 12
+	var s_cap: int = 10
+	var r_cap: int = 10
 
 	for r in _rooms:
 		e_cap += r.get_storage_bonus("energy")
@@ -973,15 +1598,21 @@ func _recalculate_caps_and_power() -> void:
 		f_cap += r.get_storage_bonus("food")
 		p_cap += r.get_storage_bonus("population_cap")
 		i_cap += r.get_storage_bonus("item_storage")
+		s_cap += r.get_storage_bonus("stimpak")
+		r_cap += r.get_storage_bonus("radaway")
 
 	energy_max = e_cap
 	water_max = w_cap
 	food_max = f_cap
 	dwellers_max = max(p_cap, _dwellers.size())
 	item_storage_max = i_cap
+	stimpak_max = s_cap
+	radaway_max = r_cap
 	energy = minf(energy, float(energy_max))
 	water = minf(water, float(water_max))
 	food = minf(food, float(food_max))
+	stimpaks = mini(stimpaks, stimpak_max)
+	radaways = mini(radaways, radaway_max)
 
 
 func _emit_state() -> void:
@@ -998,6 +1629,11 @@ func _emit_state() -> void:
 			deepest_floor = r.floor_idx
 		if r.room_id != "vault_entrance" and r.room_id != "power_generator":
 			powered_cells += r.width_cells
+
+	var exp_ready: int = 0
+	for ex in _expeditions:
+		if bool(ex.get("ready_to_collect", false)):
+			exp_ready += 1
 
 	var e_thresh: float = clampf(0.18 + float(powered_cells) * 0.025, 0.18, 0.48)
 	var wf_thresh: float = clampf(0.18 + float(_dwellers.size()) * 0.022, 0.18, 0.48)
@@ -1017,6 +1653,12 @@ func _emit_state() -> void:
 		"dwellers_max": dwellers_max,
 		"happiness": avg_hap,
 		"item_storage": item_storage_max,
+		"item_count": inventory_items.size(),
+		"stimpaks": stimpaks,
+		"radaways": radaways,
+		"expedition_count": _expeditions.size(),
+		"expedition_ready_count": exp_ready,
+		"raid_active": _raid_active,
 		"room_count": _rooms.size(),
 		"deepest_floor": deepest_floor,
 	})
@@ -1044,12 +1686,37 @@ func _load_rooms_data() -> void:
 				rooms_defs[str(r["id"])] = r
 
 
+func _load_items_data() -> void:
+	var path: String = "res://data/items.json"
+	if not FileAccess.file_exists(path):
+		push_error("Missing data/items.json")
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if parsed is Dictionary:
+		for it in parsed.get("items", []):
+			if it is Dictionary and it.has("id"):
+				items_defs[str(it["id"])] = it
+
+
 func _draw() -> void:
+	var font: Font = ThemeDB.fallback_font
+	var pulse: float = 0.55 + 0.35 * sin(_pulse_time * 4.5)
+
+	# Wasteland Expedition drop zone highlight when dragging an existing vault dweller
+	if _dragged_dweller != null and not _dragged_dweller.is_visitor:
+		var wz := Rect2(-220.0, GRID_ORIGIN_Y + 8.0, 306.0, FLOOR_HEIGHT - 16.0)
+		draw_rect(wz, Color(0.24, 0.84, 0.32, 0.14 * pulse), true)
+		draw_rect(wz, Color(0.32, 0.96, 0.42, 0.85), false, 3.0)
+		var wlbl: String = "ÇORAK YÜZEY KEŞFİNE GÖNDER"
+		var wtw: float = font.get_string_size(wlbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		var wcx: float = wz.get_center().x
+		var wcy: float = wz.get_center().y
+		draw_rect(Rect2(wcx - wtw * 0.5 - 12.0, wcy - 14.0, wtw + 24.0, 28.0), Color(0.04, 0.08, 0.05, 0.90), true)
+		draw_rect(Rect2(wcx - wtw * 0.5 - 12.0, wcy - 14.0, wtw + 24.0, 28.0), Color(0.32, 0.96, 0.42, 0.92), false, 2.0)
+		draw_string(font, Vector2(wcx - wtw * 0.5, wcy + 5.0), wlbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.55, 1.0, 0.62, 1.0))
+
 	if _build_room_id.is_empty():
 		return
-
-	var pulse: float = 0.55 + 0.35 * sin(_pulse_time * 4.5)
-	var font: Font = ThemeDB.fallback_font
 
 	for cell in _valid_cells:
 		var rect: Rect2 = get_cell_rect(cell.y, cell.x)

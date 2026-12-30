@@ -227,6 +227,72 @@
         "icon": "res://assets/sprites/icon_storage.png",
         "frames": 4
       }
+    },
+    {
+      "id": "medbay",
+      "name": "Revir",
+      "short_desc": "+Stimpack üretir (2x/3x birleşebilir)",
+      "category": "medical",
+      "buildable": true,
+      "destructible": true,
+      "mergeable": true,
+      "width_cells": 1,
+      "max_merge_cells": 3,
+      "max_dwellers_per_cell": 2,
+      "stat_affinity": "P",
+      "base_cost_caps": 180,
+      "cost_increment_caps": 35,
+      "power_consumption_per_min": 1.5,
+      "production": {
+        "resource": "stimpak",
+        "base_amount": 1,
+        "base_cycle_seconds": 60
+      },
+      "storage_bonus": { "stimpak_cap": 10 },
+      "light_color": "#76cc94",
+      "upgrades": [
+        { "level": 1, "cost_caps": 0, "output_multiplier": 1.0 },
+        { "level": 2, "cost_caps": 320, "output_multiplier": 1.5 },
+        { "level": 3, "cost_caps": 720, "output_multiplier": 2.0 }
+      ],
+      "art": {
+        "sprite": "res://assets/sprites/room_medbay_sheet.png",
+        "icon": "res://assets/sprites/icon_medbay.png",
+        "frames": 4
+      }
+    },
+    {
+      "id": "science_lab",
+      "name": "Bilim Laboratuvarı",
+      "short_desc": "+RadAway üretir (2x/3x birleşebilir)",
+      "category": "medical",
+      "buildable": true,
+      "destructible": true,
+      "mergeable": true,
+      "width_cells": 1,
+      "max_merge_cells": 3,
+      "max_dwellers_per_cell": 2,
+      "stat_affinity": "P",
+      "base_cost_caps": 190,
+      "cost_increment_caps": 35,
+      "power_consumption_per_min": 1.5,
+      "production": {
+        "resource": "radaway",
+        "base_amount": 1,
+        "base_cycle_seconds": 60
+      },
+      "storage_bonus": { "radaway_cap": 10 },
+      "light_color": "#a2d886",
+      "upgrades": [
+        { "level": 1, "cost_caps": 0, "output_multiplier": 1.0 },
+        { "level": 2, "cost_caps": 340, "output_multiplier": 1.5 },
+        { "level": 3, "cost_caps": 760, "output_multiplier": 2.0 }
+      ],
+      "art": {
+        "sprite": "res://assets/sprites/room_science_sheet.png",
+        "icon": "res://assets/sprites/icon_science.png",
+        "frames": 4
+      }
     }
   ]
 }
